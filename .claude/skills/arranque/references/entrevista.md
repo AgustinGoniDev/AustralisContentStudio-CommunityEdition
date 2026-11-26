@@ -152,8 +152,10 @@ y días lo van a leer las capacidades que planifican la semana: que sea concreto
 
 **Cómo se escribe:**
 
-- La tabla de canales y la del pedido, con sus palabras. Un ángulo sin conversaciones que lo
-  respalden va marcado **[hipótesis]**.
+- La tabla de canales y la del pedido, con sus palabras. En la fila de YouTube, si lo dijo, cuántos
+  videos de cada rama (outlier y servicio). Un ángulo sin conversaciones que lo respalden va marcado
+  **[hipótesis]**; cada ángulo va con el formato del comentario de la plantilla (su palabra, su idea,
+  su video de destino), y lo que no sepa de él queda en «Abierto».
 - **El llamado de los clips va a `brand/llamados.json`, y solo con una respuesta que ya existe.** El
   catálogo trae una palabra de ejemplo (`VIDEO`). Si la persona tiene armada la respuesta automática
   de una palabra, esa palabra entra con su `frase` (que la nombra tal cual, en mayúsculas), qué

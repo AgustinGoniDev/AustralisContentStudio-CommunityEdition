@@ -48,7 +48,8 @@ playwright install chromium
 ```
 
 Con una placa NVIDIA en Windows, para transcribir por GPU: `uv sync --extra gpu` o
-`pip install -e ".[gpu]"`. Para bajar videos de YouTube: `--extra full` o `".[full]"`.
+`pip install -e ".[gpu]"`. Para bajar videos de YouTube: `--extra full` o `".[full]"`. Para
+generar imágenes con OpenAI: `--extra images` o `".[images]"`.
 
 **2. Abrí Claude Code en la raíz del repositorio.** Siempre ahí: los permisos y las reglas del
 estudio son de esta carpeta. Con `venv`, desde la terminal donde lo activaste.
@@ -88,10 +89,21 @@ brand/
 ├── brand.json      tus colores, tu tipografía, tu logo y tu marca de agua
 ├── llamados.json   la palabra que pide comentar cada clip
 ├── glosario.json   lo que la transcripción escribe mal, corregido
-└── reglas.md       las reglas que fijás para tu contenido
+├── reglas.md       las reglas que fijás para tu contenido
+└── casos.md        los casos de tus clientes, sin nombres (lo completás cuando tengas uno)
 ```
 
 Todo es texto en tu repositorio: se lee sin este sistema y es tuyo.
+
+## Después del arranque: la semana de YouTube
+
+El estudio trae el método completo para producir videos de YouTube (`method/`), con capacidades
+para cada paso: buscar videos que le ganaron a su canal sobre tus temas (`investigar-yt-tema`, en 15
+idiomas y sin API), planificar la semana (`planificar-semana-youtube`), producir el guion paso a paso
+con tu aprobación (`claude --agent generar-yt-video`), editar (`editar-yt-low`) y publicar la
+descripción, los links con UTM y los capítulos en tu canal (`publicar-yt-video`). Después, el
+email, el post de LinkedIn, los clips y los reels. Las piezas de la semana quedan en
+`workspace/piezas.json`; nada se publica sin tu sí.
 
 ## Conexiones (opcionales)
 
@@ -117,6 +129,12 @@ el estudio nunca te las pide en el chat ni las lee.
     (opcional).
   - `layout.camera_column`: la columna de la cámara en la escena dividida, en píxeles de un cuadro
     del ancho indicado (`[desde, ancho]`). La usan los subtítulos en formato `16:9-columna`.
+  - `utm`: los links de tus videos. `destinations` lleva un destino por cada lugar al que llevás a
+    la gente (tu web, tu recurso), con su link y su llamado; `source` y `medium` son los UTM fijos.
+    `publicar-yt-video` te los pide la primera vez.
+  - `outliers`: la vara de un video de referencia (vistas, minutos, mediana del canal, múltiplo).
+  - `reels`: el ritmo de habla y el largo de un reel nativo.
+  - `reading_days`: a cuántos días de publicada se lee cada pieza.
 - **`.env`** guarda las claves. `/conectar` lo crea desde `.env.example`; completá solo lo que uses.
 - **`brand/brand.json`** guarda tu marca. Arranca con la paleta de Australis como tema de partida, y
   el arranque la reemplaza por la tuya.

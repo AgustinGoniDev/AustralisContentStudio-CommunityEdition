@@ -14,19 +14,29 @@ llegó al contexto o el sistema está operando sin sus reglas.
   agua), los llamados de cierre de los clips (`llamados.json`), las reglas que fijó (`reglas.md`),
   el glosario de la transcripción (`glosario.json`) y su perfil, su avatar, su voz, sus temas y sus
   canales (`perfil.md`, `avatar.md`, `voz.md`, `temas.md`, `canales.md`), que escribe el arranque.
-  Es la fuente de verdad sobre la persona: no se duplica en otro lado.
-- `method/` — el método genérico de producción: cómo se produce un video, un reel, un email.
+  Los casos de sus clientes, sin nombres, van en `casos.md`. Es la fuente de verdad sobre la
+  persona: no se duplica en otro lado.
+- `method/` — el método genérico de producción: cómo se produce un video de YouTube
+  (`producir-video-youtube.md`), un reel (`producir-reels.md`) y el email de un video
+  (`compartir-video-por-email.md`, con la doctrina de `email.md`). Las capacidades citan sus pasos por
+  número. Lo que es de la persona (cadencia, umbrales, canales) lo leen de `brand/` y `config.json`.
 - `.claude/skills/` — las capacidades. Claude Code las registra al arrancar y elige cuál aplica por
   su `description`.
-- `.claude/agents/` — los roles que trabajan en el hilo principal.
+- `.claude/agents/` — los roles: `investigar-yt-tema` (busca los outliers de la semana) y
+  `generar-yt-video` (produce un video paso a paso, con aprobación; se corre en el hilo principal
+  con `claude --agent generar-yt-video "<pieza>"`).
 - `tools/` — los motores en Python y Node que usan las capacidades. `tools/studio_config.py` es el
   único lugar donde se encuentra la raíz y se leen `config.json`, `.env` y `brand/brand.json`.
   `tools/setup/` tiene lo del arranque: el chequeo del entorno, la revisión de la marca y el estado
-  de las conexiones.
-- `workspace/` — donde aterriza lo que se produce. No viaja con el repositorio.
-- `panel/` — el panel local para revisar y programar.
+  de las conexiones. `tools/content/` lleva las piezas y el inventario; `tools/utm/`, los links con
+  UTM; `tools/youtube-channel-admin/`, el canal propio por OAuth.
+- `workspace/` — donde aterriza lo que se produce. No viaja con el repositorio. Las piezas de la
+  semana (`piezas.json`), el inventario (`inventario.json`) y la forma de cada archivo están en
+  `docs/workspace.md`.
+- `panel/` — el panel local para revisar y programar los clips.
 - `docs/` — notas técnicas para quien modifique el sistema.
-- `config.json` — las carpetas de esta máquina, el idioma, la zona horaria y los UTM. Sin secretos.
+- `config.json` — las carpetas de esta máquina, el idioma, la zona horaria, los UTM, la vara de los
+  outliers, el largo de los reels y a cuántos días se lee cada pieza. Sin secretos.
 - `.env` — las claves. Se crea copiando `.env.example`.
 
 ## Cómo se trabaja
@@ -58,11 +68,27 @@ sin completar usan el tema de partida.
 | Revisar si la máquina está lista, o entender por qué algo no corre | `chequeo` |
 | Configurar el estudio con su marca, la primera vez o para rehacer un área | `arranque` |
 | Conectar YouTube, GoHighLevel u OpenAI | `conectar` |
-| Sacar clips de un video largo | `sacar-clips` elige los momentos → `armar-clips` los monta |
+| Buscar outliers o la fuente de la semana de YouTube, o guardar links de Radar | el agent `investigar-yt-tema` |
+| Planificar la semana de YouTube: qué se graba | `planificar-semana-youtube` |
+| Producir un video planificado: ángulo, título, miniatura, guion y chequeos | el agent `generar-yt-video`, en el hilo principal (`claude --agent generar-yt-video "<pieza>"`) |
 | Editar el video largo de YouTube | `editar-yt-low`: cortes, audio y subtítulos, con la presentación adelante |
+| Publicar un video ya subido en privado: descripción, links con UTM, capítulos, comentario | `publicar-yt-video` |
+| La miniatura u otra imagen (con costo, pide OpenAI) | `generar-imagen` |
+| Analizar las métricas del canal | `analizar-yt-video` |
+| La transcripción de un video público | `youtube-transcript` |
+| La transcripción de un video propio no público | `obtener-transcript-canal-youtube` |
+| Volver a autorizar el canal de YouTube | `operar-auth-youtube` |
+| Sacar clips de un video largo | `sacar-clips` elige los momentos → `armar-clips` los monta |
+| El guion de un reel, o los reels de la semana | `generar-ig-reel` |
 | Editar un reel grabado en vertical | `editar-reel-low`: cortes, audio y subtítulos |
+| El email de un video, o un email para la lista | `escribir-email` |
+| Un post de LinkedIn | `crear-post-linkedin` |
+| Una guía o un recurso descargable a partir de un video | `generar-yt-guia` |
+| Anotar una observación del trabajo antes de que se pierda | `capturar-observaciones` |
 
-La cadena de video se corre en orden: cada pieza lee lo que dejó la anterior y se planta sola si
+La cadena de YouTube se corre en orden (`method/producir-video-youtube.md`): `investigar-yt-tema` →
+`planificar-semana-youtube` → `generar-yt-video` → grabar → `editar-yt-low` → subir en privado →
+`publicar-yt-video` → clips, email y post. Cada pieza lee lo que dejó la anterior y se planta sola si
 falta. Las capacidades de edición se nombran por formato y nivel, `editar-<yt|reel>-<nivel>`: `low`
 es la edición simple (corte, audio y subtítulos).
 

@@ -13,8 +13,27 @@
     "camera_column": [1410, 2560]
   },
   "utm": {
-    "base_url": "",
     "source": "youtube",
-    "medium": "video"
+    "medium": "video",
+    "own_domains": [],
+    "destinations": []
+  },
+  "outliers": {
+    "min_views": 20000,
+    "min_minutes": 8,
+    "min_channel_median": 3000,
+    "multiple_min": 3,
+    "multiple_max": 60
+  },
+  "reels": {
+    "words_per_second": 2.5,
+    "hook_max_words": 12,
+    "min_seconds": 30,
+    "max_seconds": 60
+  },
+  "reading_days": {
+    "outlier": 7,
+    "servicio": 14,
+    "instagram": 3
   }
 }

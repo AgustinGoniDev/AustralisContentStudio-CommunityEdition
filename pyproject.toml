@@ -1,7 +1,7 @@
 [project]
 name = "australis-content-studio"
 version = "0.1.0"
-description = "Estudio de contenido para Claude Code: clips, edición de video y reels."
+description = "Estudio de contenido para Claude Code: clips, edición de video, reels, investigación y publicación en YouTube."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -14,6 +14,8 @@ dependencies = [
     "av>=11,<19",
     "pillow>=10.0",
     "playwright>=1.47",
+    # La transcripción de un video público de YouTube: la investigación de outliers y el anti-copia.
+    "youtube-transcript-api>=1.2",
 ]
 
 [project.optional-dependencies]
@@ -26,6 +28,10 @@ gpu = [
 # Lo que solo hace falta para algunas capacidades: bajar un video o su miniatura de YouTube.
 full = [
     "yt-dlp>=2026.8",
+]
+# Generar imágenes con la API de OpenAI (generar-imagen), con costo por uso.
+images = [
+    "openai>=1.50",
 ]
 
 [dependency-groups]

@@ -77,7 +77,8 @@ Usa un cliente OAuth de Google Cloud **de la persona**: el estudio no trae crede
 
 | Lo que pasa | Qué hacer |
 |---|---|
-| `Faltan las credenciales de Google` | Las claves no tienen valor: volvé al paso 2 |
+| Sale con 3: `Falta configurar YouTube. Faltan las credenciales de Google` | Las claves no tienen valor: volvé al paso 2 |
+| La prueba sale con 2: `NO_TOKENS` | Falta la autorización de esta máquina: volvé al paso 3 |
 | El navegador dice «Google no verificó esta app» | Es esperable con un cliente propio en modo de prueba: «Configuración avanzada» → «Ir a …» |
 | `access_denied` o «la app está en prueba» | La cuenta no está entre los usuarios de prueba del cliente: paso 5 de la guía |
 | `No se recibió refresh_token` | La cuenta ya había dado permiso antes. Revocarlo en `https://myaccount.google.com/permissions` y repetir el paso 3 |

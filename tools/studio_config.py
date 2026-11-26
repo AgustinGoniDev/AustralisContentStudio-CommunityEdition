@@ -8,7 +8,8 @@ máquina.
   marcador `.studio-root`. No depende del directorio actual: el mismo motor lo
   puede lanzar una terminal parada en otro lado o el panel como subproceso.
 - `config.json` guarda lo que no es secreto: el idioma, la zona horaria, las
-  carpetas de esta máquina, la disposición de la grabación y los UTM.
+  carpetas de esta máquina, la disposición de la grabación, los UTM, la vara de
+  los outliers, el largo de los reels y a cuántos días se lee cada pieza.
 - `.env` guarda las claves. Se lee solo cuando una herramienta pide una clave
   por su nombre, y nunca se imprime su valor.
 - `brand/brand.json` guarda la marca: nombre, colores, fuentes, logo, isotipo
@@ -80,9 +81,31 @@ CONFIG_DEFAULTS: dict[str, Any] = {
         'camera_column': [1410, 2560],
     },
     'utm': {
-        'base_url': '',
         'source': 'youtube',
         'medium': 'video',
+        'own_domains': [],
+        'destinations': [],
+    },
+    # La vara de un outlier (method/producir-video-youtube.md, paso 2).
+    'outliers': {
+        'min_views': 20000,
+        'min_minutes': 8,
+        'min_channel_median': 3000,
+        'multiple_min': 3,
+        'multiple_max': 60,
+    },
+    # El largo de un reel nativo (method/producir-reels.md, pasos 5 y 6).
+    'reels': {
+        'words_per_second': 2.5,
+        'hook_max_words': 12,
+        'min_seconds': 30,
+        'max_seconds': 60,
+    },
+    # A cuántos días de publicada se lee cada pieza.
+    'reading_days': {
+        'outlier': 7,
+        'servicio': 14,
+        'instagram': 3,
     },
 }
 

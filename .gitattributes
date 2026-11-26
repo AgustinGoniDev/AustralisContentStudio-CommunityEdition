@@ -6,6 +6,8 @@
 *.rnnn binary
 *.ttf binary
 *.otf binary
+*.woff2 binary
+*.woff binary
 *.png binary
 *.jpg binary
 *.jpeg binary

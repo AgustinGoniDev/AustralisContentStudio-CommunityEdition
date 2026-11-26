@@ -243,6 +243,10 @@ def check_dependencies(report: Report) -> None:
         report.add('Recomendado', 'yt-dlp', INFO,
                    'No está: no se puede bajar un video de YouTube ni su miniatura. Con el archivo en disco, '
                    'los clips no lo necesitan.', extra, COMMAND)
+    if importlib.util.find_spec('youtube_transcript_api') is None:
+        report.add('Recomendado', 'youtube-transcript-api', INFO,
+                   'No está: no se baja la transcripción de un video público de YouTube (la investigación de '
+                   'outliers y el anti-copia del guion). Los clips y la edición no la necesitan.', _deps_fix(), COMMAND)
 
 
 def check_ffmpeg(report: Report) -> bool:

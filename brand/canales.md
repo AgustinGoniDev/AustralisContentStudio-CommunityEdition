@@ -17,7 +17,10 @@ uno. -->
 
 ## Los canales
 
-<!-- Una fila por canal. El trabajo: traer gente nueva, que confíe, que te escriba. -->
+<!-- Una fila por canal. El trabajo: traer gente nueva, que confíe, que te escriba. En YouTube, la
+cadencia dice también cuántos videos de cada rama (outlier y servicio; ver
+method/producir-video-youtube.md): por ejemplo, «3 por semana: 2 outliers y 1 de servicio». En
+Instagram, cuántos reels de cada ángulo (el validado y los que están en prueba). -->
 
 | Canal | Trabajo | Cadencia | Días |
 |---|---|---|---|
@@ -26,7 +29,14 @@ uno. -->
 
 ## A dónde llevás a la gente
 
-<!-- El lugar al que apuntan las piezas: una web, una lista de videos, un mensaje directo. -->
+<!-- El lugar al que apuntan las piezas: una web, una lista de videos, un mensaje directo. Los
+links con UTM de cada video salen de config.json ("utm.destinations"): un destino por cada lugar,
+con su llamado. -->
+
+## Bloques fijos de YouTube
+
+<!-- Lo que va igual en la descripción de cada video, después de los párrafos: tus redes, la
+invitación a suscribirte. Se copia literal en cada publicación. -->
 
 ## El pedido de cada canal
 
@@ -39,12 +49,19 @@ vive en llamados.json: una palabra entra recién cuando su respuesta automática
 ## Ángulos
 
 <!-- Un ángulo es un tema que sabés que te trae clientes, validado por conversaciones y no por
-vistas. Los que estás probando van marcados [hipótesis]. -->
+vistas. Uno por línea, con la palabra que se comenta en los reels de ese ángulo, la idea de
+perfil.md desde la que sale, el video al que lleva el mensaje directo y si ya está validado. Los que
+estás probando van marcados [hipótesis]:
+- **<nombre del ángulo>** · palabra: <PALABRA> · idea: <N> · destino: <link del video> · validado
+Una palabra entra recién cuando su respuesta automática ya existe. Lo que no sepas de un ángulo
+queda en Abierto. -->
 
 ## Cómo medís
 
-<!-- Qué número mirás, de qué canal y cuándo: por ejemplo, un reel a los tres días y un video a la
-semana. -->
+<!-- Qué número mirás, de qué canal, cuándo y desde cuánto repetís: por ejemplo, un reel a los tres
+días (repetir con un mensaje contestado) y un video a la semana (repetir con el doble de la mediana
+del canal). Sin umbrales acá, las capacidades usan los de partida del método. A cuántos días se lee
+cada pieza está en config.json ("reading_days"). -->
 
 ## Herramientas
 

@@ -1,0 +1,149 @@
+/* Radar — oscuro y monocromo, con UNA excepción: el múltiplo lleva color, y el color sube con el número
+   (azul → violeta → magenta → rojo), para leerlos de un vistazo. Sin verde: así no se confunde con el verde de la extensión de Outliers (que juzga el tema).
+   Todo va con clases `rd-` y nombres de fuente propios, para no tocar nada de YouTube. */
+@font-face{font-family:"Radar Outfit";src:url("chrome-extension://__MSG_@@extension_id__/fuentes/outfit-300-800.woff2") format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:"Radar Mono";src:url("chrome-extension://__MSG_@@extension_id__/fuentes/jetbrains-mono-400-600.woff2") format("woff2");font-weight:400 600;font-display:swap}
+
+/* ─── el número de la miniatura ───
+   Arriba a la izquierda: abajo van la duración (YouTube) y lo que pinten otras extensiones, y arriba a la
+   derecha los botones de YouTube al pasar el mouse. El múltiplo primero y grande; las vistas por
+   hora al lado, chicas. */
+.rd-host{position:relative}
+.rd-badge{position:absolute;top:8px;left:8px;z-index:4;display:inline-flex;align-items:center;gap:7px;
+  padding:4px 10px;border-radius:999px;background:rgba(10,10,12,.86);border:1px solid rgba(255,255,255,.2);color:#f4f4f5;
+  font:500 11px/1.2 "Radar Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;
+  letter-spacing:0;white-space:nowrap;cursor:help;-webkit-font-smoothing:antialiased;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.rd-badge[hidden]{display:none}
+.rd-badge .rd-m{font:700 14px/1.1 "Radar Outfit",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.01em;color:#f4f4f5}
+.rd-badge .rd-v{color:#a1a1aa}
+.rd-badge .rd-m + .rd-v{padding-left:7px;border-left:1px solid rgba(255,255,255,.2)}
+
+/* ─── el color sube con el múltiplo ───
+   Los niveles (desde dónde arranca cada uno) están en `NIVELES` de radar.js: 2x · 3x · 5x · 10x.
+   Cada nivel trae su relleno (--rd-c, con texto blanco encima: todos pasan 4,5:1), el color del recuadro
+   (--rd-borde), el del número sobre el fondo oscuro de los paneles (--rd-texto) y el grosor del
+   recuadro (--rd-grosor): más alto el nivel, más pesa. */
+.rd-n1{--rd-c:#2563eb;--rd-borde:#3b82f6;--rd-texto:#60a5fa;--rd-grosor:2px}   /* azul: 2x a 3x */
+.rd-n2{--rd-c:#7c3aed;--rd-borde:#8b5cf6;--rd-texto:#a78bfa;--rd-grosor:3px}   /* violeta: 3x a 5x */
+.rd-n3{--rd-c:#c026d3;--rd-borde:#d946ef;--rd-texto:#e879f9;--rd-grosor:4px}   /* magenta: 5x a 10x */
+.rd-n4{--rd-c:#dc2626;--rd-borde:#ef4444;--rd-texto:#f87171;--rd-grosor:5px}   /* rojo: 10x o más */
+
+/* Con color: píldora llena, más grande, con borde blanco para que se despegue de cualquier miniatura… */
+.rd-badge.rd-color{padding:4px 12px;background:var(--rd-c);border:2px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.55)}
+.rd-badge.rd-color .rd-m{font-size:19px;font-weight:800;color:#fff}
+.rd-badge.rd-color .rd-v{font-weight:600;color:#fff}
+.rd-badge.rd-color .rd-m + .rd-v{border-left-color:rgba(255,255,255,.5)}
+/* …y un recuadro del mismo color en toda la miniatura, que es lo que se ve bajando rápido. La línea
+   blanca de adentro lo separa de las miniaturas que ya tienen ese color. */
+.rd-marco{position:absolute;inset:0;z-index:3;pointer-events:none;border:var(--rd-grosor) solid var(--rd-borde);
+  border-radius:12px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75)}
+
+/* ─── lo que no tiene color, apagado ───
+   Oscuro y en blanco y negro, y entero con el mouse encima: los mismos valores que la extensión de
+   Outliers, para que el ojo aprenda una sola señal en las dos. Cuándo se apaga y cuándo no: `vaApagada`
+   en radar.js. */
+.rd-apagado{opacity:.25;filter:grayscale(1);transition:opacity .15s,filter .15s}
+.rd-apagado:hover{opacity:1;filter:none}
+/* Lo que la extensión de Outliers marca en verde (2,9x o más, y de su tema)
+   no se apaga acá: una tarjeta oscura con el recuadro verde no se entiende. */
+.rd-apagado.ol-si{opacity:1;filter:none}
+
+/* ─── los paneles: tarjeta con doble marco (tarjeta + pozo) ─── */
+.rd-panel{--c1:#161618;--c2:#1d1d20;--c3:#27272b;--pozo:#111113;--line:#232327;--line2:#303036;
+  --tx:#f4f4f5;--tx2:#b8b8c0;--mu:#8b8b94;
+  box-sizing:border-box;margin:0 0 16px;padding:16px;background:var(--c1);border:1px solid var(--line);
+  border-radius:24px;color:var(--tx);font:400 14px/1.5 "Radar Outfit",ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;text-align:left}
+.rd-panel *{box-sizing:border-box}
+.rd-panel.rd-ancho{margin:16px 0}
+ytd-browse .rd-panel.rd-ancho{margin:16px auto;max-width:calc(100% - 48px)}
+.rd-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rd-lab{font:600 12px/1 "Radar Outfit",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--tx2)}
+.rd-cab .rd-chip{margin-left:auto}
+.rd-chip{display:inline-flex;align-items:center;gap:6px;font:500 11px/1.2 "Radar Mono",ui-monospace,monospace;
+  padding:5px 9px;border:1px solid var(--line2);border-radius:999px;color:var(--tx2);white-space:nowrap;background:transparent}
+.rd-chip.rd-color{border-color:#fff;color:#fff;background:var(--rd-c);font-weight:600}
+.rd-pozo{margin-top:12px;background:var(--pozo);border:1px solid var(--line);border-radius:16px;padding:14px}
+.rd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
+.rd-grid.rd-tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:700px){.rd-grid.rd-tres{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rd-num b{display:block;font:700 24px/1.05 "Radar Outfit",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--tx);overflow-wrap:anywhere}
+.rd-num b small{font-size:13px;font-weight:500;color:var(--mu);letter-spacing:0}
+.rd-num b.rd-color{color:var(--rd-texto)}
+.rd-num span{display:block;margin-top:6px;font:500 11px/1.35 "Radar Mono",ui-monospace,monospace;color:var(--mu)}
+.rd-filas{margin-top:12px;display:grid;gap:7px}
+.rd-filas div{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--tx2)}
+.rd-filas b{font-weight:500;color:var(--tx);text-align:right}
+.rd-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.rd-sec-cab{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.rd-sec-cab > span:first-child{font:600 11.5px/1 "Radar Outfit",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--tx2)}
+.rd-mono{font:500 11px/1.3 "Radar Mono",ui-monospace,monospace;color:var(--mu)}
+.rd-btn{margin-left:auto;min-height:32px;padding:0 15px;border-radius:999px;border:1px solid #f4f4f5;background:#f4f4f5;
+  color:#0e0e10;font:600 12.5px/1 "Radar Outfit",sans-serif;cursor:pointer;transition:transform .15s cubic-bezier(.22,1,.36,1)}
+.rd-btn:active{transform:scale(.97)}
+.rd-btn:focus-visible{outline:2px solid #f4f4f5;outline-offset:2px}
+.rd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rd-chips .rd-chip{white-space:normal}
+.rd-lista{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13px;color:var(--tx2)}
+.rd-lista b{color:var(--tx);font-weight:600}
+.rd-top{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.rd-top a{color:var(--tx);text-decoration:none;font-size:13.5px;line-height:1.35}
+.rd-top a:hover{text-decoration:underline}
+.rd-x{display:inline-block;min-width:52px;margin-right:8px;font:600 12px/1 "Radar Mono",ui-monospace,monospace;color:var(--tx2)}
+.rd-x.rd-color{color:var(--rd-texto);font-weight:700}
+.rd-top small{display:block;margin:3px 0 0 60px;font:400 11px/1.3 "Radar Mono",ui-monospace,monospace;color:var(--mu)}
+.rd-pie{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font:400 11px/1.45 "Radar Mono",ui-monospace,monospace;color:var(--mu)}
+.rd-nota{margin:10px 0 0;font-size:13px;color:var(--tx2)}
+.rd-cargando b,.rd-cargando span{color:transparent;border-radius:6px;background:linear-gradient(90deg,#1d1d20,#27272b,#1d1d20);
+  background-size:200% 100%;animation:rd-brillo 1.2s linear infinite}
+@keyframes rd-brillo{to{background-position:-200% 0}}
+
+/* ─── solo outliers ───
+   La capa tapa la página debajo del encabezado de YouTube (que sigue andando: se puede buscar) y arma sus
+   propias tarjetas, del outlier más alto al más bajo. Cuándo y con qué: la sección 8 de radar.js.
+   🔴 z-index 2019, ni uno más ni uno menos (medido en Chrome el 16/10/2026): la barra de filtros del inicio
+   («Todos», «Música»…, `#chips-wrapper`) es fija en 2019 y con 2000 le tapaba la cabecera a la capa. El
+   encabezado de YouTube está en 2020 (con las sugerencias del buscador adentro) y el menú en 2021: con 2020 la
+   capa taparía las sugerencias. A igual número gana lo que está después en la página, y la capa va al final. */
+html.rd-solo-on{overflow:hidden !important}
+#rd-solo{--c1:#161618;--c2:#1d1d20;--line:#232327;--line2:#303036;--tx:#f4f4f5;--tx2:#b8b8c0;--mu:#8b8b94;
+  position:fixed;top:56px;left:0;right:0;bottom:0;z-index:2019;overflow-y:auto;overscroll-behavior:contain;
+  box-sizing:border-box;padding:20px 24px 56px;background:#0e0e10;color:var(--tx);
+  font:400 14px/1.5 "Radar Outfit",ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+#rd-solo[hidden]{display:none}
+#rd-solo *{box-sizing:border-box}
+.rd-solo-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1760px;margin:0 auto 20px;padding:14px 16px;
+  background:var(--c1);border:1px solid var(--line);border-radius:20px}
+.rd-solo-donde{font:600 16px/1.2 "Radar Outfit",sans-serif;color:var(--tx)}
+.rd-solo-botones{margin-left:auto;display:flex;gap:8px}
+.rd-solo-botones .rd-btn{margin-left:0}
+.rd-btn-2{background:transparent;color:var(--tx);border-color:var(--line2)}
+.rd-btn[disabled]{opacity:.45;cursor:default}
+.rd-solo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px 16px;max-width:1760px;margin:0 auto}
+.rd-solo-card{display:block;min-width:0;color:var(--tx);text-decoration:none}
+.rd-solo-mini{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--c2)}
+.rd-solo-mini img{display:block;width:100%;height:100%;object-fit:cover}
+.rd-solo-card .rd-badge{cursor:pointer}
+.rd-solo-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:10px;
+  font:600 15px/1.35 "Radar Outfit",sans-serif;color:var(--tx)}
+.rd-solo-card:hover .rd-solo-t{text-decoration:underline}
+.rd-solo-s{display:block;margin-top:5px;font:400 12px/1.4 "Radar Mono",ui-monospace,monospace;color:var(--mu);overflow-wrap:anywhere}
+.rd-solo-vacio{max-width:1760px;margin:8px auto 0}
+.rd-solo-vacio[hidden]{display:none}
+/* El botón que la prende: la píldora blanca, abajo a la izquierda. */
+.rd-solo-btn{position:fixed;left:18px;bottom:18px;z-index:2019;min-height:38px;padding:0 18px;border-radius:999px;
+  border:1px solid #f4f4f5;background:#f4f4f5;color:#0e0e10;font:600 13px/1 "Radar Outfit",ui-sans-serif,system-ui,sans-serif;
+  cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.45);transition:transform .15s cubic-bezier(.22,1,.36,1)}
+.rd-solo-btn[hidden]{display:none}
+.rd-solo-btn:active{transform:scale(.97)}
+.rd-solo-btn:focus-visible{outline:2px solid #f4f4f5;outline-offset:3px}
+
+/* El cartel de arranque: dice que corre y qué versión. Abajo a la IZQUIERDA (el de Outliers va a la derecha),
+   arriba del botón de «Solo outliers». */
+.rd-cartel{position:fixed;left:18px;bottom:70px;z-index:99999;padding:10px 16px;border-radius:999px;background:rgba(14,14,16,.95);
+  border:1px solid rgba(255,255,255,.3);color:#f4f4f5;font:500 12.5px/1.2 "Radar Mono",ui-monospace,monospace;
+  box-shadow:0 12px 30px rgba(0,0,0,.45);transition:opacity .6s;pointer-events:none}
+/* La leyenda del cartel: los colores y desde dónde arranca cada uno. */
+.rd-cartel .rd-punto{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--rd-c);color:#fff;font-weight:600}
+
+@media (prefers-reduced-motion:reduce){.rd-cargando b,.rd-cargando span{animation:none}.rd-btn,.rd-solo-btn{transition:none}}

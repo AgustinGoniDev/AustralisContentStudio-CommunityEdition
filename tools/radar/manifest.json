@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Radar — YouTube por dentro",
+  "version": "0.6.1",
+  "description": "Los outliers de YouTube a la vista (vistas por hora, el múltiplo contra el canal, etiquetas, interacción, el canal y la búsqueda), calculados en tu navegador: sin servidor, sin clave y sin cuenta.",
+  "permissions": ["storage", "unlimitedStorage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["radar.js"],
+      "css": ["radar.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["fuentes/*.woff2"],
+      "matches": ["https://www.youtube.com/*"]
+    }
+  ],
+  "icons": {
+    "16": "iconos/icono16.png",
+    "48": "iconos/icono48.png",
+    "128": "iconos/icono128.png"
+  }
+}
