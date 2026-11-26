@@ -12,15 +12,17 @@ llegó al contexto o el sistema está operando sin sus reglas.
 
 - `brand/` — lo de la persona: su marca (`brand.json`: nombre, colores, fuentes, logo, marca de
   agua), los llamados de cierre de los clips (`llamados.json`), las reglas que fijó (`reglas.md`),
-  el glosario de la transcripción (`glosario.json`) y, después del arranque, su perfil, su avatar,
-  su voz, sus temas y sus canales. Es la fuente de verdad sobre la persona: no se duplica en otro
-  lado.
+  el glosario de la transcripción (`glosario.json`) y su perfil, su avatar, su voz, sus temas y sus
+  canales (`perfil.md`, `avatar.md`, `voz.md`, `temas.md`, `canales.md`), que escribe el arranque.
+  Es la fuente de verdad sobre la persona: no se duplica en otro lado.
 - `method/` — el método genérico de producción: cómo se produce un video, un reel, un email.
 - `.claude/skills/` — las capacidades. Claude Code las registra al arrancar y elige cuál aplica por
   su `description`.
 - `.claude/agents/` — los roles que trabajan en el hilo principal.
 - `tools/` — los motores en Python y Node que usan las capacidades. `tools/studio_config.py` es el
   único lugar donde se encuentra la raíz y se leen `config.json`, `.env` y `brand/brand.json`.
+  `tools/setup/` tiene lo del arranque: el chequeo del entorno, la revisión de la marca y el estado
+  de las conexiones.
 - `workspace/` — donde aterriza lo que se produce. No viaja con el repositorio.
 - `panel/` — el panel local para revisar y programar.
 - `docs/` — notas técnicas para quien modifique el sistema.
@@ -34,12 +36,28 @@ proyecto y no se heredan: arrancando en una subcarpeta quedan afuera, y las regl
 relativa (`python tools/**`) dejan de coincidir.
 
 Los comandos de las capacidades se escriben con `python`. Con un entorno de `uv`, el mismo comando
-va con `uv run python …`; con un `venv`, se activa antes.
+va con `uv run python …`; con un `venv`, se activa antes de abrir Claude Code.
+
+## La primera vez
+
+El estudio se pone en marcha en este orden, y cada paso se puede cortar y retomar:
+
+1. **`/chequeo`** — prueba que la máquina tenga lo necesario y avisa de los riesgos del entorno.
+2. **`/arranque`** — la entrevista de marca, de a una pregunta: escribe `brand/` y termina con los
+   clips de un video de la persona. Retoma desde `workspace/arranque.md`.
+3. **`/conectar`** — opcional: YouTube, GoHighLevel y OpenAI, un bloque por vez, cada uno con su
+   prueba real.
+
+Las capacidades de clips y edición andan antes del arranque y sin ninguna conexión: con `brand/`
+sin completar usan el tema de partida.
 
 ## Te piden… → capacidad
 
 | Te piden | Capacidad |
 |---|---|
+| Revisar si la máquina está lista, o entender por qué algo no corre | `chequeo` |
+| Configurar el estudio con su marca, la primera vez o para rehacer un área | `arranque` |
+| Conectar YouTube, GoHighLevel u OpenAI | `conectar` |
 | Sacar clips de un video largo | `sacar-clips` elige los momentos → `armar-clips` los monta |
 | Editar el video largo de YouTube | `editar-yt-low`: cortes, audio y subtítulos, con la presentación adelante |
 | Editar un reel grabado en vertical | `editar-reel-low`: cortes, audio y subtítulos |
@@ -64,6 +82,12 @@ por responder rápido y mal.
 conocimiento general cuando existe contexto propio es la forma más rápida de que el sistema pierda
 su valor.
 
+**Si `brand/` está sin completar, seguí igual.** El encabezado de cada archivo de texto dice su
+estado: `status: template` es que todavía no tiene nada de la persona; `status: draft`, que está a
+medias (sus huecos están en «Abierto»). Trabajá con lo que haya, no completes lo que falta con
+suposiciones, y decí en una línea qué archivo falta y que se completa con `/arranque`. `python
+tools/setup/brand_check.py` dice el estado de cada uno.
+
 **Una pregunta por vez.** Cuando necesites aclarar algo, preguntá una cosa y esperá la respuesta.
 
 **Nunca inventes.** Lo que se escriba en `brand/` tiene que poder rastrearse a algo que la persona
@@ -79,9 +103,10 @@ decide una persona.
 ## Secretos
 
 - Las claves viven solo en `.env`, que no se versiona. `.env.example` dice cuáles hay.
-- **No leas `.env`.** Si hace falta saber si una clave está, probala con el comando que la usa.
-- La persona pega sus claves en el editor, nunca en el chat. Si pega una en el chat, avisale que
-  conviene rotarla.
+- **No leas `.env`.** Para saber qué claves tienen valor, `python tools/setup/connections.py estado`
+  (nunca muestra un valor); para saber si una sirve, probala con el comando que la usa (`/conectar`).
+- La persona pega sus claves en el editor, nunca en el chat (`python tools/setup/connections.py
+  abrir` crea `.env` si falta y lo abre). Si pega una en el chat, avisale que conviene rotarla.
 
 ## Alcance de la voz
 
