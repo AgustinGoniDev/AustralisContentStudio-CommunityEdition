@@ -1,0 +1,13 @@
+# Finales de línea LF en el repositorio, también al clonar en Windows.
+* text=auto eol=lf
+
+# Binarios: modelos, fuentes, imágenes y sonidos.
+*.onnx binary
+*.rnnn binary
+*.ttf binary
+*.otf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ogg binary
+*.wav binary

@@ -1,0 +1,43 @@
+[project]
+name = "australis-content-studio"
+version = "0.1.0"
+description = "Estudio de contenido para Claude Code: clips, edición de video y reels."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=2.0",
+    "opencv-python>=4.10",
+    "faster-whisper>=1.2",
+    "pillow>=10.0",
+    "playwright>=1.47",
+]
+
+[project.optional-dependencies]
+# Transcripción por GPU con una placa NVIDIA (Windows o Linux). En Mac no aplica:
+# faster-whisper corre por CPU con int8.
+gpu = [
+    "nvidia-cublas-cu12>=12.9; sys_platform != 'darwin'",
+    "nvidia-cudnn-cu12>=9.26; sys_platform != 'darwin'",
+]
+# Lo que solo hace falta para algunas capacidades: bajar un video o su miniatura de YouTube.
+full = [
+    "yt-dlp>=2026.8",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+# Las herramientas se corren como scripts (python tools/<motor>/<archivo>.py):
+# el proyecto no instala ningún paquete, solo sus dependencias.
+packages = []
+
+[tool.pytest.ini_options]
+testpaths = ["tools"]

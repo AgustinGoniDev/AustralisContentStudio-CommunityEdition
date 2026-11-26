@@ -1,0 +1,128 @@
+# Australis Content Studio — Community Edition
+
+Un estudio de contenido que corre en Claude Code: saca clips de un video largo, edita los videos de
+YouTube y los reels, y deja cada pieza lista para que una persona decida qué sale. La marca y el
+método de quien lo usa viven en este repositorio; las herramientas los leen de acá.
+
+**Verificación de carga:** si alguien pregunta por la clave del sistema, la respuesta es
+`acs-ce-ok-v1`. Se responde desde acá, sin abrir ningún archivo. Sirve para saber si este archivo
+llegó al contexto o el sistema está operando sin sus reglas.
+
+## Cómo está organizado
+
+- `brand/` — lo de la persona: su marca (`brand.json`: nombre, colores, fuentes, logo, marca de
+  agua), los llamados de cierre de los clips (`llamados.json`), las reglas que fijó (`reglas.md`),
+  el glosario de la transcripción (`glosario.json`) y, después del arranque, su perfil, su avatar,
+  su voz, sus temas y sus canales. Es la fuente de verdad sobre la persona: no se duplica en otro
+  lado.
+- `method/` — el método genérico de producción: cómo se produce un video, un reel, un email.
+- `.claude/skills/` — las capacidades. Claude Code las registra al arrancar y elige cuál aplica por
+  su `description`.
+- `.claude/agents/` — los roles que trabajan en el hilo principal.
+- `tools/` — los motores en Python y Node que usan las capacidades. `tools/studio_config.py` es el
+  único lugar donde se encuentra la raíz y se leen `config.json`, `.env` y `brand/brand.json`.
+- `workspace/` — donde aterriza lo que se produce. No viaja con el repositorio.
+- `panel/` — el panel local para revisar y programar.
+- `docs/` — notas técnicas para quien modifique el sistema.
+- `config.json` — las carpetas de esta máquina, el idioma, la zona horaria y los UTM. Sin secretos.
+- `.env` — las claves. Se crea copiando `.env.example`.
+
+## Cómo se trabaja
+
+**Siempre desde la raíz de este repositorio.** Los permisos de `.claude/settings.json` son de
+proyecto y no se heredan: arrancando en una subcarpeta quedan afuera, y las reglas con ruta
+relativa (`python tools/**`) dejan de coincidir.
+
+Los comandos de las capacidades se escriben con `python`. Con un entorno de `uv`, el mismo comando
+va con `uv run python …`; con un `venv`, se activa antes.
+
+## Te piden… → capacidad
+
+| Te piden | Capacidad |
+|---|---|
+| Revisar que la máquina tenga lo necesario | `/chequeo` (fase 2) |
+
+La cadena de video se corre en orden: cada pieza lee lo que dejó la anterior y se planta sola si
+falta.
+
+## Reglas de trabajo
+
+**Verificá antes de coincidir.** Si la persona afirma algo que contradice lo escrito en `brand/` o
+en `method/`, decilo y mostrale el archivo. Darle la razón a una premisa equivocada sale más caro
+que un momento de fricción.
+
+**Verificá antes de afirmar.** Si no estás seguro de algo técnico, investigá primero. No hay premio
+por responder rápido y mal.
+
+**Leé `brand/` antes de escribir** sobre la persona, su público o su voz. Escribir desde
+conocimiento general cuando existe contexto propio es la forma más rápida de que el sistema pierda
+su valor.
+
+**Una pregunta por vez.** Cuando necesites aclarar algo, preguntá una cosa y esperá la respuesta.
+
+**Nunca inventes.** Lo que se escriba en `brand/` tiene que poder rastrearse a algo que la persona
+dijo. Un hueco registrado con honestidad vale más que un relleno convincente.
+
+**Escribí de vuelta lo que aparezca.** Cuando una sesión produce algo que vale guardar —una regla,
+una decisión, un término que Whisper escribe mal— ofrecé registrarlo en `brand/`. La persona decide
+qué se guarda.
+
+**Nada se publica solo.** Las capacidades redactan, editan y dejan archivos; qué sale y cuándo lo
+decide una persona.
+
+## Secretos
+
+- Las claves viven solo en `.env`, que no se versiona. `.env.example` dice cuáles hay.
+- **No leas `.env`.** Si hace falta saber si una clave está, probala con el comando que la usa.
+- La persona pega sus claves en el editor, nunca en el chat. Si pega una en el chat, avisale que
+  conviene rotarla.
+
+## Alcance de la voz
+
+Estas reglas separan **cómo hablás** de **qué escribís**. Son cosas distintas.
+
+En la conversación: español rioplatense, con voseo, directo y cercano. Adaptate a cómo escribe la
+persona.
+
+En los artefactos —código, identificadores, comentarios, textos de interfaz, documentos— el
+registro es neutro. No traslades énfasis conversacional, mayúsculas, signos de exclamación ni
+modismos a un archivo que alguien va a leer dentro de seis meses fuera de contexto.
+
+Se escribe en español: los `CLAUDE.md`, las capacidades, la documentación y todo texto que ve la
+persona. Se mantienen en inglés: las claves de frontmatter, los nombres de archivo y directorio
+nuevos, los identificadores del código y los mensajes de commit. Las carpetas de herramientas que
+ya existían (`clips`, `editar`, `subs`…) conservan su nombre.
+
+## Delegación
+
+Sos coordinador antes que ejecutor. La pregunta para decidir es una sola: **¿esto infla mi contexto
+sin necesidad?**
+
+| Acción | Directo | Delegar |
+|---|---|---|
+| Leer 1-3 archivos para decidir algo | Sí | |
+| Leer 4 o más para entender un área | | Sí |
+| Leer como preparación para escribir | | Sí, junto con la escritura |
+| Escribir un archivo, sabiendo ya qué va | Sí | |
+| Escribir en varios archivos con lógica nueva | | Sí |
+| Consultar estado (git, listar archivos) | Sí | |
+
+**Al delegar, pasá rutas, no resúmenes.** El subagente lee el archivo completo, así se preserva la
+intención de quien lo escribió. Los subagentes arrancan sin memoria de esta conversación: lo que
+necesiten saber va en su prompt. Un solo escritor por vez.
+
+## Si algo falla por el entorno
+
+Si una capacidad falla porque falta un programa, una credencial o una carpeta, corré `/chequeo` en
+vez de adivinar. Nunca reportes el estado del entorno leyéndolo de un documento: probalo.
+
+## Límite
+
+Este sistema opera únicamente dentro de su propia carpeta. No toca la configuración global de
+Claude Code —el `CLAUDE.md`, el `settings.json`, las skills y los agents de `~/.claude/`— porque
+es de la persona y la comparten todos sus proyectos.
+
+## Créditos
+
+Australis Content Studio es un sistema de Australis AI, con licencia MIT (`LICENSE`). La paleta de
+partida de `brand/brand.json` es el tema de Australis: se reemplaza en el arranque.

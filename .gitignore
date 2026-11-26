@@ -1,0 +1,54 @@
+# === Secretos: nunca se commitean ===
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+**/secrets/
+**/.tokens.json
+**/credentials*.json
+.claude/settings.local.json
+
+# === Lo que se produce: queda en la máquina ===
+workspace/*
+!workspace/.gitkeep
+
+# === Video y música: nunca en el repositorio ===
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.mp3
+*.m4a
+*.aac
+*.flac
+
+# === Python ===
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+.pytest_cache/
+
+# === Node ===
+node_modules/
+panel/.next/
+
+# === Sistema operativo y editor ===
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# === Logs y temporales ===
+*.log
+tmp/
+.cache/
+
+# === Artefactos de herramientas externas ===
+.atl/
+.engram/

@@ -1,0 +1,20 @@
+{
+  "language": "es",
+  "timezone": "America/Argentina/Buenos_Aires",
+  "folders": {
+    "recordings": "workspace/recordings",
+    "clips_source": "",
+    "edited": "workspace/edited",
+    "music": "",
+    "hyperframes_tmp": "",
+    "clips_work": ""
+  },
+  "layout": {
+    "camera_column": [1410, 2560]
+  },
+  "utm": {
+    "base_url": "",
+    "source": "youtube",
+    "medium": "video"
+  }
+}
