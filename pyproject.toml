@@ -9,6 +9,9 @@ dependencies = [
     "numpy>=2.0",
     "opencv-python>=4.10",
     "faster-whisper>=1.2",
+    # PyAV 19 dropped the `metadata_errors` argument that faster-whisper 1.2.1 passes when it
+    # decodes audio: with it, every transcription fails (seen on a clean install, 2026-11-26).
+    "av>=11,<19",
     "pillow>=10.0",
     "playwright>=1.47",
 ]

@@ -1,0 +1,42 @@
+{
+  "theme": "Australis (tema de partida)",
+  "name": "",
+  "colors": {
+    "deep": "#0C1618",
+    "elevated": "#0F1D1F",
+    "cream": "#FAF4D3",
+    "accent": "#00C4A0",
+    "accent_deep": "#00A886",
+    "accent_dim": "#004643",
+    "danger": "#FF6B6B",
+    "text": "#FFFFFF",
+    "text_soft": "#8693AB",
+    "text_subtle": "#767B91",
+    "ink": "#0C1618",
+    "ink_soft": "#4A5A55",
+    "overlay_text_soft": "#C9D2E0"
+  },
+  "subtitles": {
+    "text": "#FFFFFF",
+    "outline": "#000000",
+    "highlight": "#FFD60A",
+    "title_text": "#0C1618",
+    "title_box": "#FFFFFF",
+    "pill_text": "#0E0E10",
+    "pill_background": "#F4F4F5"
+  },
+  "fonts": {
+    "display": "Montserrat ExtraBold",
+    "display_file": "tools/clips/assets/Montserrat-ExtraBold.ttf"
+  },
+  "logo": null,
+  "isotype": null,
+  "watermark": {
+    "text": "",
+    "icon": "youtube",
+    "file": null,
+    "width": 330,
+    "opacity": 0.9
+  },
+  "vocabulary": ""
+}

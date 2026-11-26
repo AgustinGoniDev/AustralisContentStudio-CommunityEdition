@@ -1,0 +1,92 @@
+{
+  "_contrato": {
+    "que_es": "Los gatillos hablados: los momentos en que quien graba avisa EN EL AUDIO que lo que acaba de decir o lo que viene sobra. Se corren como expresiones regulares sobre el texto reconstruido desde los tiempos por palabra de la transcripcion.",
+    "que_no_es": "No es una decision de corte. Cada match devuelve una VENTANA de tiempo marcada como CANDIDATA, para mirarla primero. Quien decide que se corta lee la transcripcion; esto solo ordena por donde empezar a leer.",
+    "campos": {
+      "nombre": "Como se llama el gatillo en el reporte.",
+      "patron": "Expresion regular de Python, se corre sin distinguir mayusculas.",
+      "antes": "Segundos hacia atras desde el match que entran en la ventana candidata.",
+      "despues": "Segundos hacia adelante desde el match que entran en la ventana candidata.",
+      "precision": "Que porcentaje de los matches resulto ser un corte real. Con el prefijo 'inicial:' es el numero de partida, sin medir sobre material propio (y 's/d' donde no hay numero): valor de partida, hasta medir con material propio. Cuando se mide sobre material propio se reemplaza por ese numero con el prefijo 'propio:'. Nunca se estima.",
+      "origen": "De donde sale el gatillo: 'valor de partida' para los cinco iniciales; uno nuevo dice de que video propio salio.",
+      "nota": "Que se sabe del gatillo y por que tiene esa ventana.",
+      "marca": "Opcional: 'corte' o 'retomar'. Un gatillo con marca no es un candidato sino una marca hablada de corte, que quien graba dice a proposito; build la aplica sola cuando analyze corrio con --marcas (editar.cortes_por_marcas). Sin este campo, el gatillo es un candidato."
+    },
+    "como_se_llena": "El archivo arranca con cinco gatillos de partida, cada uno con su patron, su ventana y su precision inicial. Es el punto de partida, no una medicion propia. Desde ahi se itera con material propio: se mide comparando el crudo contra el publicado (de las veces que aparecio la frase, en cuantas el tramo efectivamente se corto) y con ese numero un gatillo se ajusta, se agrega o se saca. Un gatillo nuevo entra recien despues de aparecer en material propio.",
+    "un_gatillo_con_0_por_ciento_no_se_borra": "Se deja con su numero, como 'a-la-descripcion'. Si con material propio se decide sacarlo, pasa a 'descartados' con su numero y el motivo, y ahi deja de correr. Borrarlo hace que dentro de seis meses alguien lo vuelva a proponer y lo vuelva a medir. El registro de lo que no funciono vale tanto como el de lo que si.",
+    "el_numero_que_importa_es_el_recall": "En la medicion de partida, el recall global de este mecanismo fue 22%: 14 de cada 18 bloques que se terminaban cortando NO llevaban ningun gatillo. Ese numero no se midio sobre material propio, y esta aca como advertencia: el detector suma candidatos y nunca reemplaza leer la transcripcion entera.",
+    "origen": "Las precisiones iniciales se midieron el 04/09/2026 sobre 8 videos de agosto-septiembre 2026, crudo contra publicado.",
+    "nombres_vetados": "Un nombre que no puede aparecer se veta con un gatillo propio: su patron y una ventana de 14 s antes y 6 s despues. No hay un gatillo vacio de ejemplo porque no cambiaria ningun resultado.",
+    "las_frases_estan_en_rioplatense": "A proposito: tienen que matchear como se habla frente a la camara, no como se escribe un texto de interfaz. La regla de espanol neutro del Hub aplica a lo que lee una persona, no a un patron que compara contra audio hablado."
+  },
+
+  "gatillos": [
+    {
+      "nombre": "auto-instruccion",
+      "patron": "lo pod[ée]s cortar|queda re mal eso|esto sacalo|cort[áa] ac[áa]|vamos a borrar todo lo anterior|eso borralo|esa parte,? ¿?(?:no|tampoco)",
+      "antes": 12,
+      "despues": 3,
+      "precision": "inicial: s/d (n=0 en ago-sep; 2/2 el 11/09)",
+      "origen": "valor de partida",
+      "nota": "Valor de partida, hasta medir con material propio. Quien graba le habla al que edita sobre lo que acaba de pasar, por eso la ventana mira sobre todo hacia atras. No aparecio en la muestra de 8 videos y dio 2 de 2 en un video del 11/09, donde 'esa parte no' / 'esa parte tampoco' aparecio dos veces y las dos fue un corte. Dos detalles del mecanismo que costaron encontrar: la puntuacion que mete Whisper cae en el medio de la frase hablada ('esa parte, ¿no?'), por eso la coma y el signo de apertura son opcionales en el patron; y el patron corre sobre el texto reconstruido palabra por palabra, no sobre un join crudo, porque Whisper devuelve cada palabra con su espacio adelante y un join deja espacios dobles con los que ninguna regex de dos palabras matchea."
+    },
+    {
+      "nombre": "espera",
+      "patron": "va a tardar (?:un poquito|un poco|un rato)|vamos a esperar|mientras (?:esto )?(?:carga|procesa|piensa)|esperemos (?:un|a que)|esto tarda",
+      "antes": 2,
+      "despues": 45,
+      "precision": "inicial: 71% (5/7)",
+      "origen": "valor de partida",
+      "nota": "Valor de partida, hasta medir con material propio. Se anuncia una espera y despues viene el tiempo muerto: por eso la ventana es corta hacia atras y larga hacia adelante. Es el unico gatillo que se midio como fuerte, y es el mejor candidato a ser el primero que se mida con videos propios."
+    },
+    {
+      "nombre": "no-viene-al-caso",
+      "patron": "no viene al caso|mucha historia|me fui por las ramas|me estoy yendo|volviendo a lo (?:nuestro|que importa)",
+      "antes": 25,
+      "despues": 5,
+      "precision": "inicial: 20% (2/10)",
+      "origen": "valor de partida",
+      "nota": "Valor de partida, hasta medir con material propio. Quien graba se da cuenta de que se fue de tema y lo dice despues de la tangente, por eso la ventana mira sobre todo hacia atras. Las frases no salen de como habla una persona en particular: se confirman con material propio."
+    },
+    {
+      "nombre": "titubeo-navegacion",
+      "patron": "a ver,? ¿?qu[ée] (?:armo|hago|pongo)|no,? no,? esper[áa]",
+      "antes": 3,
+      "despues": 6,
+      "precision": "inicial: s/d",
+      "origen": "valor de partida",
+      "nota": "Valor de partida, hasta medir con material propio. Quien graba duda frente a la pantalla mientras navega. Sin precision medida. Igual que en 'auto-instruccion', la coma y el signo de apertura son opcionales porque Whisper los mete en el medio de la frase."
+    },
+    {
+      "nombre": "a-la-descripcion",
+      "patron": "te lo (?:voy a )?dej[oa] en la descripci[óo]n|lo dejo en la descripci[óo]n",
+      "antes": 5,
+      "despues": 30,
+      "precision": "inicial: 0% (0/4) fuera de videos de instalacion",
+      "origen": "valor de partida",
+      "nota": "Valor de partida, hasta medir con material propio. Es un aviso de contexto, no una regla: en un video de instalacion predijo que se cortaba la demo en vivo, y en los 8 videos de agosto-septiembre aparecio 4 veces sin que se cortara ninguna. Fuera de un tutorial de instalacion no es senal de corte."
+    },
+    {
+      "nombre": "marca-corte",
+      "marca": "corte",
+      "patron": "\\bcorte ac[áa]\\b|\\bcortamos\\b",
+      "antes": 0,
+      "despues": 0,
+      "precision": "propio: 1/1, medida en un solo video (2026-10-07, solo la variante 'corte acá')",
+      "origen": "video propio 2026-10-07-soia-video, tanda 1: 'Corte acá,' a 938,06 s",
+      "nota": "MARCA, no candidato: con analyze --marcas, build la aplica sola. Quien graba la dice a proposito para editar (decision del 08/10/2026): se corta justo antes de la frase y hasta la marca de retomar. 'cortamos' es la otra variante que declara usar; todavia no aparecio en material propio. La ventana es 0 porque el borde lo calcula build (editar.cortes_por_marcas), no esta ventana. Ojo con un falso positivo: 'el corte aca es...' tambien matchea; por eso la lista de cortes aplicados muestra el texto que se va."
+    },
+    {
+      "nombre": "marca-retomar",
+      "marca": "retomar",
+      "patron": "\\bretomamos\\b|\\bcontin[úu]a el video\\b",
+      "antes": 0,
+      "despues": 0,
+      "precision": "propio: 1/1, medida en un solo video (2026-10-07, solo la variante 'continúa el video')",
+      "origen": "video propio 2026-10-07-soia-video, tanda 2: 'Continúa el video,' a 4,50 s",
+      "nota": "MARCA, no candidato: con analyze --marcas, build la aplica sola. El video sigue con lo que viene justo despues de la frase. Si no hay una marca de corte antes en el mismo archivo, solo corta cuando es lo primero que se dice en el archivo (se corta desde 0); en otro lugar se avisa y no se corta, porque 'retomamos' tambien es habla normal. 'retomamos' es la otra variante que quien graba declara usar; todavia no aparecio en material propio. 'seguimos' queda afuera a proposito: es habla normal. Lo que viene despues de la marca (un falso arranque) no lo decide la marca: se lee en la transcripcion."
+    }
+  ],
+
+  "descartados": []
+}

@@ -40,10 +40,16 @@ va con `uv run python …`; con un `venv`, se activa antes.
 
 | Te piden | Capacidad |
 |---|---|
-| Revisar que la máquina tenga lo necesario | `/chequeo` (fase 2) |
+| Sacar clips de un video largo | `sacar-clips` elige los momentos → `armar-clips` los monta |
+| Editar el video largo de YouTube | `editar-yt-low`: cortes, audio y subtítulos, con la presentación adelante |
+| Editar un reel grabado en vertical | `editar-reel-low`: cortes, audio y subtítulos |
 
 La cadena de video se corre en orden: cada pieza lee lo que dejó la anterior y se planta sola si
-falta.
+falta. Las capacidades de edición se nombran por formato y nivel, `editar-<yt|reel>-<nivel>`: `low`
+es la edición simple (corte, audio y subtítulos).
+
+Si te piden algo que no está en la tabla, decí que todavía no está en esta versión. No inventes ni
+simules una capacidad que no existe.
 
 ## Reglas de trabajo
 

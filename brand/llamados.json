@@ -1,0 +1,14 @@
+{
+  "por_defecto": {
+    "clips": "VIDEO",
+    "sueltos": "VIDEO"
+  },
+  "llamados": [
+    {
+      "palabra": "VIDEO",
+      "frase": "Comentá VIDEO y te paso el video completo",
+      "recibe": "Por mensaje directo, el link al video completo.",
+      "flujo": "Una respuesta automática para esta palabra, en todos los posts. Se arma antes de usar la palabra."
+    }
+  ]
+}
