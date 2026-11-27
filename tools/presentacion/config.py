@@ -130,7 +130,7 @@ def _load_engine_module(name):
     try:
         if _engine_config is not None:
             sys.modules['config'] = _engine_config
-        spec = importlib.util.spec_from_file_location(f'hub_motor_{name}', path)
+        spec = importlib.util.spec_from_file_location(f'studio_motor_{name}', path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         _engine_config = module.config

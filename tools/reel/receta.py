@@ -326,14 +326,14 @@ def es_propia(receta):
 AVISO_SIN_RESPUESTA = 'La edición no dijo qué hizo con la regla'
 """The start of the warning for a rule an edit did not answer: the panel reads it (`reglas-aplicadas.ts`)."""
 
-ENV_REGLAS = 'HUB_REGLAS_ENVIADAS'
+ENV_REGLAS = 'STUDIO_REGLAS_ENVIADAS'
 """The rules the worker sent to a reel's edit, as JSON `[{"id", "texto"}]`: set in the environment of the Claude
 session (and so of the commands it runs) and of the `receta cerrar` that closes a body's session. Outside the worker
 it is not set, and the answers are kept as the session wrote them."""
 
 
 def reglas_enviadas(crudo):
-    """The list of HUB_REGLAS_ENVIADAS, [{id, texto}], or None when it is not set or does not have that shape."""
+    """The list of STUDIO_REGLAS_ENVIADAS, [{id, texto}], or None when it is not set or does not have that shape."""
     if crudo is None or not crudo.strip():
         return None
     try:

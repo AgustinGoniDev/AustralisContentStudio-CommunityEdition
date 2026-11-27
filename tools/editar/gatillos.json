@@ -17,7 +17,7 @@
     "el_numero_que_importa_es_el_recall": "En la medicion de partida, el recall global de este mecanismo fue 22%: 14 de cada 18 bloques que se terminaban cortando NO llevaban ningun gatillo. Ese numero no se midio sobre material propio, y esta aca como advertencia: el detector suma candidatos y nunca reemplaza leer la transcripcion entera.",
     "origen": "Las precisiones iniciales se midieron el 04/09/2026 sobre 8 videos de agosto-septiembre 2026, crudo contra publicado.",
     "nombres_vetados": "Un nombre que no puede aparecer se veta con un gatillo propio: su patron y una ventana de 14 s antes y 6 s despues. No hay un gatillo vacio de ejemplo porque no cambiaria ningun resultado.",
-    "las_frases_estan_en_rioplatense": "A proposito: tienen que matchear como se habla frente a la camara, no como se escribe un texto de interfaz. La regla de espanol neutro del Hub aplica a lo que lee una persona, no a un patron que compara contra audio hablado."
+    "las_frases_estan_en_rioplatense": "A proposito: tienen que matchear como se habla frente a la camara, no como se escribe un texto de interfaz. La regla de espanol neutro del estudio (CLAUDE.md) aplica a lo que lee una persona, no a un patron que compara contra audio hablado."
   },
 
   "gatillos": [
