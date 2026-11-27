@@ -4,9 +4,10 @@ Correr:  python tools/trailer/test_escena.py
 Necesita numpy y OpenCV (las dependencias de las herramientas de video). No necesita ffmpeg ni ningún video:
 lo que lee video se reemplaza por dobles.
 
-`reel.py fuente` corre en el worker para los reels. Su escena salió de cmd_fuente a trailer.escena_de; la
-clase ReelFuenteIgual corre cmd_fuente con la lectura de video simulada y compara encuadre.json y el filtro de
-ffmpeg con lo que daba el código anterior al cambio (commit 4948ed0), corrido con los mismos dobles.
+`reel.py fuente` prepara la fuente de un reel. Su escena salió de cmd_fuente a trailer.escena_de; la clase
+ReelFuenteIgual corre cmd_fuente con la lectura de video, la codificación y el ajuste del sonido simulados, y
+compara encuadre.json y el filtro de ffmpeg con lo que daba el código anterior a ese cambio, corrido con los
+mismos dobles.
 """
 
 import argparse
@@ -191,7 +192,7 @@ class EscenaDe(unittest.TestCase):
         self.assertEqual((e['escena'], e['recorte']), ('camara', [754, 1340, 163, 280]))
 
 
-# What reel.py fuente gave before the change (4948ed0), with the same doubles as ReelFuenteIgual.correr:
+# What reel.py fuente gave before the scene moved to trailer.escena_de, with the same doubles as ReelFuenteIgual.correr:
 # (escena, recorte, cara_x, menton_y, sello.zoom, the -filter_complex of ffmpeg).
 ESCALA = 'scale=1080:1920:flags=lanczos:in_range=tv:out_range=limited,setsar=1'
 ANTES = {
@@ -256,6 +257,7 @@ class ReelFuenteIgual(unittest.TestCase):
         with mock.patch.object(reel, 'carpeta', lambda slug, crear=False: carpeta), \
                 mock.patch.object(reel.trailer, 'sondear', sondear), medir, \
                 mock.patch.object(reel.trailer, 'codificar', codificar), \
+                mock.patch.object(reel, 'conformar_sonido', lambda salida: None), \
                 mock.patch.object(reel.trailer, 'hoja', lambda *a, **k: None), \
                 mock.patch.object(reel.montar, 'rango_de', lambda v: ('tv', None)), \
                 con_caras(cajas), mock.patch('builtins.print'):
