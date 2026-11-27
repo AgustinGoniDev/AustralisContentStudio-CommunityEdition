@@ -1,7 +1,8 @@
-"""Pruebas de records.py, semana.py y duracion.py. Corren con `python -m unittest tools/content/test_content.py` o pytest."""
+"""Pruebas de records.py, semana.py, duracion.py y feedback.py. Corren con `python -m unittest tools/content/test_content.py` o pytest."""
 
 import datetime as dt
 import json
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -9,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import duracion  # noqa: E402
+import feedback  # noqa: E402
 import records  # noqa: E402
 import semana  # noqa: E402
 
@@ -165,6 +167,41 @@ class DurationTest(unittest.TestCase):
         self.assertTrue(result['ganchos'][0]['reel_es_piso'])
         self.assertIn('piso', result['ganchos'][0]['reel_rango'])
         self.assertIn('es un piso', duracion.describe(result))
+
+
+class FeedbackTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.root = Path(self.folder.name)
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def test_decisions_from_the_panel_database(self):
+        db = self.root / 'panel.db'
+        self.assertEqual(feedback.decisions(db=db), [])
+        connection = sqlite3.connect(db)
+        connection.execute('CREATE TABLE entidades (coleccion TEXT, id TEXT, data TEXT, creado TEXT, actualizado TEXT)')
+        rows = [('clips.decisiones', 'a', {'slug': 'v1', 'archivo': '01.mp4', 'veredicto': 'rechazado', 'nota': 'arranca tarde'}, '2'),
+                ('clips.decisiones', 'b', {'slug': 'v2', 'archivo': '01.mp4', 'veredicto': 'aprobado', 'nota': ''}, '1'),
+                ('publicar.salidas', 'c', {'slug': 'v1'}, '3')]
+        connection.executemany('INSERT INTO entidades VALUES (?, ?, ?, ?, ?)',
+                               [(c, i, json.dumps(d), t, t) for c, i, d, t in rows])
+        connection.commit()
+        connection.close()
+        found = feedback.decisions(db=db)
+        self.assertEqual([d['slug'] for d in found], ['v2', 'v1'])
+        self.assertEqual(feedback.decisions('v1', db=db)[0]['nota'], 'arranca tarde')
+
+    def test_excluded_moments_from_the_plans(self):
+        folder = self.root / 'clips' / 'v1'
+        folder.mkdir(parents=True)
+        plan = {'momentos': [{'inicio': 0, 'fin': 30, 'titulo': 'Va'},
+                             {'inicio': 40, 'fin': 70, 'titulo': 'No va', 'razon': 'escena', 'incluido': False}]}
+        (folder / 'momentos.json').write_text(json.dumps(plan), encoding='utf-8')
+        found = feedback.excluded_moments(clips_dir=self.root / 'clips')
+        self.assertEqual([(m['numero'], m['titulo']) for m in found], [(2, 'No va')])
+        self.assertEqual(feedback.excluded_moments('otro', clips_dir=self.root / 'clips'), [])
 
 
 if __name__ == '__main__':
