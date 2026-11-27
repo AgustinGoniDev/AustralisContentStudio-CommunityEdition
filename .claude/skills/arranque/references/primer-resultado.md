@@ -11,9 +11,12 @@ usan los clips (ffmpeg, sus filtros, las dependencias de Python), esta fase espe
 Preguntá, de a una cosa:
 
 1. **¿Tenés a mano un video largo tuyo?** Para la primera vez conviene uno de diez a veinte minutos:
-   alcanza para sacar varios clips y no hace esperar. Que sea **sin subtítulos quemados**: la
-   grabación original o la vertical que se hace a la par, no el video ya editado (ver
-   `sacar-clips`, «De qué archivo se sacan»).
+   alcanza para sacar varios clips y no hace esperar. **Nunca menos de ocho o diez minutos**: los
+   criterios de `sacar-clips` esperan un momento cada tres minutos y no se aflojan, así que una
+   grabación de uno o dos minutos —sobre todo si es una reflexión general— suele no dar ninguno.
+   Si la persona solo tiene algo corto, decíselo antes de transcribir y ofrecé esperar a una
+   grabación más larga. Que sea **sin subtítulos quemados**: la grabación original o la vertical
+   que se hace a la par, no el video ya editado (ver `sacar-clips`, «De qué archivo se sacan»).
 2. **¿Dónde guarda las grabaciones tu programa de grabación?** Si las guarda siempre en la misma
    carpeta, ofrecé anotarla en `folders.recordings` de `config.json` (y la de las verticales en
    `folders.clips_source`, si las graba aparte). Revisá que la carpeta exista.
@@ -35,6 +38,20 @@ aflojan.
 **Antes de montar, mostrale los momentos elegidos:** el título, de dónde a dónde y por qué entra
 cada uno. Es el punto donde una persona decide: si quiere sacar uno o cambiar un título, se cambia
 en `momentos.json` ahora, no después del render.
+
+**Si no sale ninguno, o salen menos de los que pide «Cuántos», no es una falla: es la respuesta.**
+Decíselo así, con los tramos que miraste y por qué cada uno no pasó (motivacional genérico, colgado
+de lo anterior, cortado a mitad de idea…), en una lista corta. Después, una sola propuesta:
+
+- si la grabación es corta, repetir con una de diez minutos o más;
+- si es larga y aun así no salió nada, mirar juntos el tramo que la persona cree que funciona y
+  probarlo contra las dos pruebas de `sacar-clips`. Si ella quiere uno que no pasa, se monta igual
+  porque lo decide ella, pero no se escribe como si hubiera pasado (`razon` dice que lo eligió la
+  persona).
+
+No bajes la vara para que el primer resultado tenga algo que mostrar. Si la persona quiere otra vara
+para siempre, es una regla `[clips]` en `brand/reglas.md` o un cambio en `sacar-clips` (ver
+`GUIA.md`).
 
 ## 3. Montar
 

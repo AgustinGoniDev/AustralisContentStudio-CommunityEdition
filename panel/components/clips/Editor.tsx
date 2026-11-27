@@ -550,7 +550,14 @@ export function Editor({
         </Vacio>
       ) : filas.length === 0 ? (
         plan === null ? (
-          <Vacio titulo="Todavía no hay momentos">Aparecen cuando corre «Hacer los clips».</Vacio>
+          sinMomentos(estado.progreso) !== null ? (
+            <Vacio titulo="La elección no encontró momentos">
+              {sinMomentos(estado.progreso)} No es una falla: la vara de los criterios es la misma que la de{" "}
+              <code>sacar-clips</code>, y se cambia ahí o en <code>brand/reglas.md</code>.
+            </Vacio>
+          ) : (
+            <Vacio titulo="Todavía no hay momentos">Aparecen cuando corre «Hacer los clips».</Vacio>
+          )
         ) : (
           <Vacio titulo="El plan no tiene momentos">Ningún momento de este video se sostiene solo.</Vacio>
         )
@@ -647,6 +654,16 @@ export function Editor({
  */
 function estaCorriendo(estado: EstadoTrabajo): boolean {
   return estado.jobCorriendo !== null || estado.progreso?.estado === "corriendo";
+}
+
+/**
+ * The explanation a run left when the choice found nothing. That run writes no
+ * plan, so without this the editor would say «Todavía no hay momentos» and an
+ * answer would read as a run that never happened.
+ */
+function sinMomentos(progreso: EstadoTrabajo["progreso"]): string | null {
+  if (progreso?.paso !== "elegir" || progreso.estado !== "termino" || progreso.total !== 0) return null;
+  return progreso.detalle ?? "Ningún momento de este video se sostiene solo.";
 }
 
 function porArchivo(veredictos: Veredicto[]): Record<string, Veredicto> {

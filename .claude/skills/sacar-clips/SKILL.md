@@ -159,6 +159,10 @@ cinco, uno de 45 da unos quince. Nunca menos de tres en un video largo, y sin to
 sostienen, van todos. Un video de 45 minutos que da tres clips no se recorrió entero; casi siempre es
 que se eligió de la primera mitad y se dejó el resto sin leer.
 
+La cuenta es un ritmo para saber si se leyó todo, no un tope. Una grabación de dos minutos no da
+«medio clip»: cada tramo se mira igual que en una larga, y el que pasa las dos pruebas entra. Con
+menos de ocho o diez minutos, que no salga ninguno es una respuesta posible: se dice por qué.
+
 ### Sé duro
 
 La cantidad no baja la vara. Cada momento pasa las dos pruebas o no entra, y **un tibio no entra

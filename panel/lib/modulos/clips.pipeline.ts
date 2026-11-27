@@ -32,9 +32,12 @@ import { escribirPlan, leerMontaje, leerPlan, leerProgreso, rutaPlan, rutaProgre
  * which runs with no tools at all. This module writes `momentos.json`; the
  * model only ever returns text.
  *
- * The criteria are the `sacar-clips` skill's, read at run time, and the rules
- * tagged `[clips]` or `[todo]` in `brand/reglas.md` go with them: a rule wins
- * over the skill, as the skill itself says.
+ * The model gets the whole `sacar-clips` skill, read at run time, and not an
+ * extract of it: an extract of the criteria alone chose fewer moments than an
+ * agent following the skill on the same transcript, because it dropped the
+ * framing around them. The rules tagged `[clips]` or `[todo]` in
+ * `brand/reglas.md` go with it: a rule wins over the skill, as the skill
+ * itself says.
  */
 
 const TIEMPO_TRANSCRIBIR = 45 * 60_000;
@@ -106,17 +109,72 @@ async function escribirProgreso(slug: string, datos: Partial<Progreso> & { paso:
   await escribirAtomico(ruta, `${JSON.stringify(completo, null, 2)}\n`);
 }
 
-/** The criteria for choosing a moment: the section of the `sacar-clips` skill, read at run time. */
-export function seccionDeCriterios(texto: string): string {
-  const desde = texto.indexOf("### Qué se aprueba");
-  const hasta = texto.indexOf("### Y recién ahora");
-  if (desde === -1 || hasta === -1 || hasta <= desde) {
+/** The sections the choice cannot go without. If one is renamed, the run stops instead of choosing blind. */
+const SECCIONES_DE_CRITERIO = ["### Qué se aprueba", "### Qué se rechaza", "### Cuántos"];
+
+/** The `sacar-clips` skill as the model reads it: the whole body, without the frontmatter. */
+export function instruccionesDeEleccion(texto: string): string {
+  const cuerpo = texto.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim();
+  const faltan = SECCIONES_DE_CRITERIO.filter((titulo) => !cuerpo.includes(titulo));
+  if (faltan.length > 0) {
     throw new Error(
       "No pude leer los criterios de elección en .claude/skills/sacar-clips/SKILL.md: " +
-        "cambiaron los títulos de sección y el pedido quedaría sin criterio.",
+        `cambiaron los títulos de sección (falta ${faltan.join(", ")}) y el pedido quedaría sin criterio.`,
     );
   }
-  return texto.slice(desde, hasta).trim();
+  return cuerpo;
+}
+
+/** The recording's length in seconds, from the end of the last transcript line. */
+export function duracionDeTranscripcion(transcripcion: string): number | null {
+  const marcas = [...transcripcion.matchAll(/->\s*([\d.]+)s\]/g)];
+  const ultima = marcas.at(-1)?.[1];
+  const segundos = ultima !== undefined ? Number.parseFloat(ultima) : Number.NaN;
+  return Number.isFinite(segundos) && segundos > 0 ? segundos : null;
+}
+
+/** Minutes with one decimal and a comma, as the person reads them. */
+function minutosDe(segundos: number): string {
+  return (segundos / 60).toFixed(1).replace(".", ",");
+}
+
+/** Below this length a recording often has no moment that stands alone: the skill's pace is one every three minutes. */
+export const DURACION_CORTA_S = 8 * 60;
+
+/** The whole request for the choice: the skill, the person's rules, the length, the answer's shape and the transcript. */
+export function pedidoDeEleccion(datos: {
+  skill: string;
+  reglas: string[];
+  transcripcion: string;
+  duracion: number | null;
+}): string {
+  const minutos = datos.duracion !== null ? minutosDe(datos.duracion) : null;
+  return [
+    "Abajo va la capacidad `sacar-clips` entera, como la sigue Claude Code. La transcripción ya está hecha y el",
+    "montaje es otro paso: hacé solo la elección del paso 2 sobre la transcripción del final, con sus criterios,",
+    "y devolvé el plan como JSON.",
+    "",
+    "=== sacar-clips ===",
+    datos.skill,
+    "=== fin de sacar-clips ===",
+    "",
+    ...(datos.reglas.length > 0
+      ? ["Reglas de la persona. Si una choca con la capacidad, gana la regla:", ...datos.reglas.map((r) => `- ${r}`), ""]
+      : []),
+    ...(minutos !== null ? [`La grabación dura ${minutos} minutos.`, ""] : []),
+    "Respondé SOLO con un objeto JSON de esta forma, sin texto fuera de él:",
+    '{"momentos":[{"inicio":124.0,"fin":168.5,"titulo":"...","razon":"...","arranca_en":"..."}],"nota":"..."}',
+    "",
+    "- `inicio` y `fin` en segundos, tomados de los tiempos de la transcripción.",
+    "- `titulo`: corto, en mayúsculas y minúsculas normales, sin comillas.",
+    "- `razon`: por qué ese momento se sostiene solo.",
+    "- `arranca_en`: la primera frase del clip, textual.",
+    "- `nota`: si devolvés menos momentos de los que pide «Cuántos», o ninguno, una o dos frases que digan por qué;",
+    "  si no, una cadena vacía. Es lo que la capacidad pide decir cuando el video no llega a la cantidad.",
+    "",
+    "TRANSCRIPCIÓN:",
+    datos.transcripcion,
+  ].join("\n");
 }
 
 /** The rules of `brand/reglas.md` that apply to clips: the `[clips]` and `[todo]` lines, outside comments. */
@@ -145,38 +203,33 @@ export function pelarJson(texto: string): string {
   return (cerca?.[1] ?? limpio).trim();
 }
 
-async function elegirMomentos(slug: string, video: string, transcripcion: string, signal: AbortSignal): Promise<PlanClips> {
-  const criterios = seccionDeCriterios(await readFile(repoPath(".claude", "skills", "sacar-clips", "SKILL.md"), "utf8"));
+export type Eleccion = { plan: PlanClips; nota: string | null };
+
+/** The choice step on its own: the one question the model is asked. Exported so it can be run alone on a transcript. */
+export async function elegirMomentos(datos: {
+  slug: string;
+  video: string;
+  transcripcion: string;
+  duracion: number | null;
+  signal?: AbortSignal | undefined;
+}): Promise<Eleccion> {
+  const skill = instruccionesDeEleccion(await readFile(repoPath(".claude", "skills", "sacar-clips", "SKILL.md"), "utf8"));
   const propias = await reglas();
 
   // The system prompt travels as a command-line argument and stays short.
-  // Everything long -- criteria, rules and transcript -- goes through stdin.
+  // Everything long -- the skill, rules and transcript -- goes through stdin.
   const resultado = await runClaude({
     systemPrompt:
-      "Sos un editor de contenido. Elegís los momentos de un video largo que se sostienen solos. " +
+      "Sos un editor de contenido. Elegís los momentos de un video que se sostienen solos como clip. " +
       "Respondés únicamente con JSON, sin texto alrededor.",
-    input: [
-      "Elegí los momentos de esta transcripción que funcionan como clip suelto.",
-      "",
-      criterios,
-      "",
-      ...(propias.length > 0
-        ? ["Reglas de la persona. Si una choca con los criterios de arriba, gana la regla:", ...propias.map((r) => `- ${r}`), ""]
-        : []),
-      "Respondé SOLO con un objeto JSON de esta forma, sin explicar nada:",
-      '{"momentos":[{"inicio":124.0,"fin":168.5,"titulo":"...","razon":"...","arranca_en":"..."}]}',
-      "",
-      "- `inicio` y `fin` en segundos, tomados de los tiempos de la transcripción.",
-      "- `titulo`: corto, en mayúsculas y minúsculas normales, sin comillas.",
-      "- `razon`: por qué ese momento se sostiene solo.",
-      "- `arranca_en`: la primera frase del clip, textual.",
-      "- La cantidad sale de «Cuántos». Si no hay ninguno que aguante, devolvé una lista vacía.",
-      "",
-      "TRANSCRIPCIÓN:",
-      transcripcion,
-    ].join("\n"),
+    input: pedidoDeEleccion({
+      skill,
+      reglas: propias,
+      transcripcion: datos.transcripcion,
+      duracion: datos.duracion ?? duracionDeTranscripcion(datos.transcripcion),
+    }),
     timeoutMs: TIEMPO_ELEGIR,
-    signal,
+    signal: datos.signal,
   });
 
   let crudo: unknown;
@@ -189,7 +242,24 @@ async function elegirMomentos(slug: string, video: string, transcripcion: string
   const momentos = Array.isArray(lista)
     ? lista.map((m: unknown) => (typeof m === "object" && m !== null ? { ...m, marca_agua: true } : m))
     : [];
-  return PlanClipsSchema.parse({ video, slug, momentos });
+  const nota = (crudo as { nota?: unknown }).nota;
+  return {
+    plan: PlanClipsSchema.parse({ video: datos.video, slug: datos.slug, momentos }),
+    nota: typeof nota === "string" && nota.trim() !== "" ? nota.trim() : null,
+  };
+}
+
+/** What a run that chose nothing says, so an empty result reads as an answer and not as a failure. */
+export function explicarSinMomentos(nota: string | null, duracion: number | null): string {
+  const partes = ["Ningún momento de este video se sostiene solo."];
+  if (nota !== null) partes.push(nota);
+  if (duracion !== null && duracion < DURACION_CORTA_S) {
+    partes.push(
+      `La grabación dura ${minutosDe(duracion)} minutos y los criterios esperan uno cada tres: ` +
+        "con una de 8 a 10 minutos o más hay de dónde elegir.",
+    );
+  }
+  return partes.join(" ");
 }
 
 export type ResultadoPipeline = { resumen: string; momentos: number; reanalizado: boolean };
@@ -310,16 +380,18 @@ async function correrPasos(opciones: OpcionesPipeline): Promise<ResultadoPipelin
 
     // --------------------------------------------------------------- 2. elegir
     await escribirProgreso(slug, { paso: "elegir", unidad: "clips", total: null, actual: "eligiendo los momentos que se sostienen solos" });
-    const elegido = await elegirMomentos(slug, video, transcripcion.stdout, signal);
+    const largo = duracion ?? duracionDeTranscripcion(transcripcion.stdout);
+    const { plan: elegido, nota } = await elegirMomentos({ slug, video, transcripcion: transcripcion.stdout, duracion: largo, signal });
     if (elegido.momentos.length === 0) {
+      const explicacion = explicarSinMomentos(nota, largo);
       await escribirProgreso(slug, {
         paso: "elegir",
         estado: "termino",
         unidad: "clips",
         total: 0,
-        detalle: "Ningún momento de este video se sostiene solo.",
+        detalle: explicacion,
       });
-      return { resumen: "No salió ningún momento que se sostenga solo.", momentos: 0, reanalizado: true };
+      return { resumen: explicacion, momentos: 0, reanalizado: true };
     }
     // The video's values, written out as the skill asks, so the plan says what it was made with.
     const base: Opciones = { velocidad: VELOCIDAD_POR_DEFECTO, cta_segundos: CTA_SEGUNDOS, placa_segundos: PLACA_SEGUNDOS };
@@ -327,7 +399,7 @@ async function correrPasos(opciones: OpcionesPipeline): Promise<ResultadoPipelin
     const conLink = link !== null ? { ...previas, video_youtube: link } : previas;
     const nuevo = PlanClipsSchema.parse({ ...elegido, opciones: conLink });
     await escribirAtomico(plan, `${JSON.stringify(nuevo, null, 2)}\n`);
-    hechos.push(`${nuevo.momentos.length} momentos elegidos`);
+    hechos.push(`${nuevo.momentos.length} momentos elegidos${nota !== null ? ` (${nota})` : ""}`);
   } else if (link !== null) {
     await fijarVideoYoutube(slug, link);
   }

@@ -11,7 +11,14 @@ import {
   type MontajeClip,
   type PlanClips,
 } from "../lib/modulos/clips";
-import { pelarJson, reglasDeClips, seccionDeCriterios } from "../lib/modulos/clips.pipeline";
+import {
+  duracionDeTranscripcion,
+  explicarSinMomentos,
+  instruccionesDeEleccion,
+  pedidoDeEleccion,
+  pelarJson,
+  reglasDeClips,
+} from "../lib/modulos/clips.pipeline";
 import { veredictoVigente } from "../lib/modulos/curar";
 
 /** The pure half of the clips modules, against the fields montar.py reads. */
@@ -79,13 +86,37 @@ test("un veredicto vale para el render que juzgó", () => {
   assert.deepEqual(veredictoVigente(undefined, "h1"), { veredicto: "pendiente", antes: null });
 });
 
-test("los criterios salen de la skill sacar-clips del repositorio", () => {
+test("la elección lee la skill sacar-clips entera, sin el frontmatter", () => {
   const skill = readFileSync(path.resolve(import.meta.dirname, "..", "..", ".claude", "skills", "sacar-clips", "SKILL.md"), "utf8");
-  const criterios = seccionDeCriterios(skill);
-  assert.match(criterios, /^### Qué se aprueba/);
-  assert.match(criterios, /### Cuántos/);
-  assert.doesNotMatch(criterios, /transcripción fina/);
-  assert.throws(() => seccionDeCriterios("# otra cosa"), /cambiaron los títulos/);
+  const cuerpo = instruccionesDeEleccion(skill);
+  assert.match(cuerpo, /^# Sacar clips/);
+  assert.doesNotMatch(cuerpo, /^name: sacar-clips/m);
+  for (const seccion of ["### Qué se aprueba", "### Qué se rechaza", "### Las dos pruebas", "### Cuántos", "### Sé duro"]) {
+    assert.ok(cuerpo.includes(seccion), seccion);
+  }
+  assert.throws(() => instruccionesDeEleccion("# otra cosa\n### Qué se aprueba\n"), /falta ### Qué se rechaza, ### Cuántos/);
+});
+
+test("el pedido de la elección lleva la skill, las reglas, el largo y la nota", () => {
+  const transcripcion = "[0.0s -> 22.0s] Primera frase.\n[82.7s -> 90.0s] Última frase.";
+  assert.equal(duracionDeTranscripcion(transcripcion), 90);
+  assert.equal(duracionDeTranscripcion("sin tiempos"), null);
+  const pedido = pedidoDeEleccion({ skill: "# Sacar clips\n### Cuántos", reglas: ["[clips] Corto."], transcripcion, duracion: 90 });
+  assert.match(pedido, /=== sacar-clips ===\n# Sacar clips\n### Cuántos\n=== fin de sacar-clips ===/);
+  assert.match(pedido, /- \[clips\] Corto\./);
+  assert.match(pedido, /La grabación dura 1,5 minutos\./);
+  assert.match(pedido, /"nota"/);
+  assert.ok(pedido.endsWith(transcripcion));
+  assert.doesNotMatch(pedidoDeEleccion({ skill: "x", reglas: [], transcripcion: "t", duracion: null }), /Reglas de la persona|La grabación dura/);
+});
+
+test("una elección sin momentos se explica, y sugiere una grabación más larga si es corta", () => {
+  assert.equal(explicarSinMomentos(null, 1200), "Ningún momento de este video se sostiene solo.");
+  const corta = explicarSinMomentos("Todo es motivacional.", 90);
+  assert.match(corta, /Todo es motivacional\./);
+  assert.match(corta, /dura 1,5 minutos/);
+  assert.match(corta, /de 8 a 10 minutos/);
+  assert.equal(explicarSinMomentos(null, null), "Ningún momento de este video se sostiene solo.");
 });
 
 test("las reglas de clips salen de brand/reglas.md, sin los comentarios", () => {

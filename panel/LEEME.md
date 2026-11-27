@@ -52,9 +52,11 @@ le das un nombre (`<AAAA-MM-DD>-<tema>`) y «Hacer los clips». El panel corre l
 `sacar-clips` y `armar-clips`:
 
 1. **Transcribe** con el tiempo de cada palabra, en el idioma de `config.json`.
-2. **Elige los momentos** con los criterios de `.claude/skills/sacar-clips/SKILL.md` (los lee en cada
-   corrida) y las reglas `[clips]` y `[todo]` de `brand/reglas.md`, que ganan sobre la skill. Lo hace
-   Claude Code, sellado: solo recibe el texto y devuelve el plan. Si ningún momento aguanta, lo dice.
+2. **Elige los momentos** con `.claude/skills/sacar-clips/SKILL.md` entera (la lee en cada corrida,
+   así el panel y Claude Code aplican la misma vara) y las reglas `[clips]` y `[todo]` de
+   `brand/reglas.md`, que ganan sobre la skill. Lo hace Claude Code, sellado: solo recibe el texto y
+   devuelve el plan. Si ningún momento aguanta, el editor dice por qué; con una grabación de menos de
+   ocho minutos es lo esperable, y conviene una de diez o más.
 3. **Afina** la transcripción de los tramos elegidos y **monta** los clips.
 
 Todo queda en `workspace/clips/<nombre>/`, con los mismos archivos que deja la capacidad desde Claude

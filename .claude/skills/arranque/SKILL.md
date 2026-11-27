@@ -114,7 +114,8 @@ mientras habla. El área 5, la identidad visual, escribe `brand/brand.json` y lo
 ### Fase 2 — Primer resultado
 
 Seguí `references/primer-resultado.md`: los clips de un video de la persona, con `sacar-clips` y
-`armar-clips`.
+`armar-clips`. El video tiene que durar ocho o diez minutos o más: con uno más corto, lo normal es
+que no salga ningún momento, y eso se explica, no se disimula.
 
 ### Fase 3 — Cierre
 
