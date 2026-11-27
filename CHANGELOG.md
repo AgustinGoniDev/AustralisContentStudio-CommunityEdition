@@ -48,11 +48,25 @@ Este archivo registra los cambios de cada versión. El formato sigue
   calendario de la semana (`semana.py`) y el largo de un reel (`duracion.py`).
 - `brand/casos.md`, la plantilla de los casos de clientes para los videos de servicio, sin nombres.
 - Dependencias: `youtube-transcript-api`, y el extra `images` (`openai`) para generar imágenes.
+- El panel local (`panel/`, Next.js): la pantalla Clips corre los pasos de `sacar-clips` y
+  `armar-clips` sobre una grabación de las carpetas de `config.json`, con los criterios de la skill y
+  las reglas de `brand/reglas.md`; el editor de cada video corrige título, velocidad, llamado, marca
+  de agua y valores del video, rehace un clip o todos, y aprueba o descarta cada clip atado a la
+  huella de su render; Publicar programa o publica los clips aprobados en TikTok, YouTube Shorts e
+  Instagram por GoHighLevel (Instagram sin probar con una cuenta real), con ensayo antes de cada
+  envío y una reserva por red; Calendario muestra lo programado por semana o en lista. Guarda sus
+  datos en SQLite (`workspace/panel.db`), escucha solo en `127.0.0.1` y corre en macOS y Windows.
+  Cómo se usa: `panel/LEEME.md`.
+- La herramienta de GoHighLevel (`tools/ghl/ghl.py`): `probar`, `social cuentas | listar |
+  programados | publicar` y `media subir`, con ensayo por defecto y los códigos de salida 0, 1, 2, 3
+  y 4. La zona horaria sale de `config.json`. Pruebas sin red en `tools/ghl/test_ghl.py`.
 
 ### Cambiado
 
 - `config.json`: `utm` pasa a tener `destinations` y `own_domains` (sale `base_url`, que nada usaba),
   y se suman `outliers`, `reels` y `reading_days`.
+- Dependencias: `requests` (GoHighLevel) y `tzdata` en Windows (la zona horaria de `config.json`).
+- `/chequeo` avisa si falta `requests` y si Node es anterior a 22.13 (el panel).
 - `brand/canales.md`: el formato de cada ángulo (palabra, idea, video de destino) y la sección de los
   bloques fijos de las descripciones de YouTube. `brand/reglas.md` suma los destinos `[email]` y
   `[linkedin]`.

@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   Design tokens.
+
+   Every colour in the product is defined here and nowhere else. Components
+   reference them through the Tailwind `os-*` namespace (bg-os-surface,
+   text-os-accent) and must never contain a literal hex value — that is what
+   allows a theme to be swapped without touching a single component.
+
+   Runtime theming works in two steps:
+     1. Raw values live on :root and are overridden per [data-theme].
+     2. `@theme inline` maps them into Tailwind utilities by reference, so the
+        var is resolved in the browser rather than frozen at build time.
+   ========================================================================= */
+
+:root {
+  /* surfaces */
+  --bg: #09090b;
+  --bg-2: #0d0d11;
+  --surface: #121216;
+  --panel: rgb(255 255 255 / 0.028);
+  --panel-2: rgb(255 255 255 / 0.05);
+
+  /* hairlines */
+  --line: rgb(255 255 255 / 0.08);
+  --line-2: rgb(255 255 255 / 0.14);
+
+  /* type */
+  --txt: #e7e7ea;
+  --mut: #9b9ba6;
+  --mut-2: #5f5f6b;
+
+  /* accent */
+  --accent: #34d399;
+  --accent-hover: #4ae0a8;
+  --accent-dim: rgb(52 211 153 / 0.14);
+  --accent-soft: rgb(52 211 153 / 0.55);
+  --on-accent: #052e22;
+
+  /* signals */
+  --warn: #f59e0b;
+  --warn-dim: rgb(245 158 11 / 0.12);
+  --danger: #f87171;
+  --info: #8b9cf8;
+
+  /* chart series: the three signals above plus two that never mean a state */
+  --serie-4: #c084fc;
+  --serie-5: #5eead4;
+
+  /* geometry */
+  --radius: 18px;
+  --radius-sm: 12px;
+  --sidebar-w: 232px;
+  --content-max: 1760px;
+}
+
+:root[data-theme="light"] {
+  --bg: #fbfbfc;
+  --bg-2: #f4f4f6;
+  --surface: #ffffff;
+  --panel: rgb(9 9 11 / 0.02);
+  --panel-2: rgb(9 9 11 / 0.04);
+  --line: rgb(9 9 11 / 0.09);
+  --line-2: rgb(9 9 11 / 0.16);
+  --txt: #16161a;
+  --mut: #5f5f6b;
+  --mut-2: #8e8e99;
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-dim: rgb(5 150 105 / 0.1);
+  --accent-soft: rgb(5 150 105 / 0.45);
+  --on-accent: #ecfdf5;
+  --warn: #b45309;
+  --warn-dim: rgb(180 83 9 / 0.1);
+  --danger: #dc2626;
+  --info: #4f46e5;
+  --serie-4: #9333ea;
+  --serie-5: #0d9488;
+}
+
+@theme inline {
+  --color-os-bg: var(--bg);
+  --color-os-bg2: var(--bg-2);
+  --color-os-surface: var(--surface);
+  --color-os-panel: var(--panel);
+  --color-os-panel2: var(--panel-2);
+  --color-os-line: var(--line);
+  --color-os-line2: var(--line-2);
+  --color-os-txt: var(--txt);
+  --color-os-mut: var(--mut);
+  --color-os-mut2: var(--mut-2);
+  --color-os-accent: var(--accent);
+  --color-os-accent-hover: var(--accent-hover);
+  --color-os-accent-dim: var(--accent-dim);
+  --color-os-accent-soft: var(--accent-soft);
+  --color-os-on-accent: var(--on-accent);
+  --color-os-warn: var(--warn);
+  --color-os-warn-dim: var(--warn-dim);
+  --color-os-danger: var(--danger);
+  --color-os-info: var(--info);
+
+  --radius-os: var(--radius);
+  --radius-os-sm: var(--radius-sm);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* ---------------------------------------------------------------- base --- */
+
+html {
+  color-scheme: dark;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Numbers must not jitter as they animate or update. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mono uppercase eyebrow — labels, timestamps, column headers. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mut-2);
+}
+
+/* The italic accent word inside a heading. */
+.accent-word {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+/* ------------------------------------------------------------ cards --- */
+/* Spotlight: a gradient follows the cursor inside the card, and a second one
+   traces the border through mask-composite. --mx/--my are set on mousemove. */
+
+.spot {
+  position: relative;
+  isolation: isolate;
+}
+.spot::before,
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.spot::before {
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 50%),
+    var(--accent-dim),
+    transparent 65%
+  );
+  z-index: -1;
+}
+.spot::after {
+  padding: 1px;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    var(--accent-soft),
+    transparent 60%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.spot:hover::before,
+.spot:hover::after {
+  opacity: 1;
+}
+
+/* Coarse pointers get no hover glow — it never triggers and costs paint. */
+@media (hover: none), (pointer: coarse) {
+  .spot::before,
+  .spot::after {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------- motion --- */
+
+@keyframes os-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.pulse-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--accent);
+  animation: os-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

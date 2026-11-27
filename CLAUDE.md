@@ -29,11 +29,14 @@ llegó al contexto o el sistema está operando sin sus reglas.
   único lugar donde se encuentra la raíz y se leen `config.json`, `.env` y `brand/brand.json`.
   `tools/setup/` tiene lo del arranque: el chequeo del entorno, la revisión de la marca y el estado
   de las conexiones. `tools/content/` lleva las piezas y el inventario; `tools/utm/`, los links con
-  UTM; `tools/youtube-channel-admin/`, el canal propio por OAuth.
+  UTM; `tools/youtube-channel-admin/`, el canal propio por OAuth; `tools/ghl/`, el Social Planner de
+  GoHighLevel (opcional).
 - `workspace/` — donde aterriza lo que se produce. No viaja con el repositorio. Las piezas de la
   semana (`piezas.json`), el inventario (`inventario.json`) y la forma de cada archivo están en
   `docs/workspace.md`.
-- `panel/` — el panel local para revisar y programar los clips.
+- `panel/` — el panel local: correr los clips de una grabación, revisarlos, aprobarlos o
+  descartarlos, y programarlos en GoHighLevel, con un calendario de lo programado. Cómo se arranca y
+  qué hace cada pantalla: `panel/LEEME.md`.
 - `docs/` — notas técnicas para quien modifique el sistema.
 - `config.json` — las carpetas de esta máquina, el idioma, la zona horaria, los UTM, la vara de los
   outliers, el largo de los reels y a cuántos días se lee cada pieza. Sin secretos.
@@ -44,6 +47,11 @@ llegó al contexto o el sistema está operando sin sus reglas.
 **Siempre desde la raíz de este repositorio.** Los permisos de `.claude/settings.json` son de
 proyecto y no se heredan: arrancando en una subcarpeta quedan afuera, y las reglas con ruta
 relativa (`python tools/**`) dejan de coincidir.
+
+**El panel también corre desde la raíz.** Se arranca con `npm --prefix panel run start` (después de
+`npm --prefix panel install` y `npm --prefix panel run build` la primera vez), y lanza los motores con
+la raíz como carpeta de trabajo: un clip sale igual desde el panel que desde Claude Code, con el mismo
+`config.json`, el mismo `.env` y el mismo `brand/`.
 
 Los comandos de las capacidades se escriben con `python`. Con un entorno de `uv`, el mismo comando
 va con `uv run python …`; con un `venv`, se activa antes de abrir Claude Code.
@@ -79,6 +87,9 @@ sin completar usan el tema de partida.
 | La transcripción de un video propio no público | `obtener-transcript-canal-youtube` |
 | Volver a autorizar el canal de YouTube | `operar-auth-youtube` |
 | Sacar clips de un video largo | `sacar-clips` elige los momentos → `armar-clips` los monta |
+| Revisar los clips en una pantalla, aprobarlos o descartarlos | el panel (`panel/LEEME.md`), pantalla Clips |
+| Programar o publicar clips aprobados en TikTok, YouTube Shorts o Instagram | el panel, pantalla Publicar, con GoHighLevel conectado (`conectar`). Instagram está sin probar con una cuenta real |
+| Ver qué hay programado en GoHighLevel | el panel, pantalla Calendario, o `python tools/ghl/ghl.py social listar --desde <AAAA-MM-DD> --hasta <AAAA-MM-DD>` |
 | El guion de un reel, o los reels de la semana | `generar-ig-reel` |
 | Editar un reel grabado en vertical | `editar-reel-low`: cortes, audio y subtítulos |
 | El email de un video, o un email para la lista | `escribir-email` |

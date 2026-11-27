@@ -15,7 +15,7 @@ Todo con tu marca: tus colores, tu voz, tus temas.
   `winget install Gyan.FFmpeg`). Si `/chequeo` dice que a tu ffmpeg le faltan filtros, te dice
   también cómo conseguir una compilación completa.
 - git
-- Node.js 22 o superior, solo para conectar YouTube y para el panel
+- Node.js 22.13 o superior, solo para conectar YouTube y para el panel
 
 Funciona en macOS (la plataforma principal, Apple Silicon) y en Windows. Con una placa NVIDIA en
 Windows, el video se codifica por GPU; en Mac, con VideoToolbox. Sin ninguna de las dos, cae a
@@ -105,13 +105,18 @@ descripción, los links con UTM y los capítulos en tu canal (`publicar-yt-video
 email, el post de LinkedIn, los clips y los reels. Las piezas de la semana quedan en
 `workspace/piezas.json`; nada se publica sin tu sí.
 
+**El panel**, para revisar los clips en una pantalla, aprobarlos y programarlos: `npm --prefix panel install`
+y `npm --prefix panel run build` la primera vez, `npm --prefix panel run start` después, y abrís
+`http://127.0.0.1:3000` (detalle en `panel/LEEME.md`).
+
 ## Conexiones (opcionales)
 
 `/conectar` conecta, de a una y con una prueba real cada una:
 
 - **YouTube**, con un cliente OAuth tuyo de Google Cloud (te guía paso a paso): para publicar y
   medir los videos de tu canal.
-- **GoHighLevel**: para programar las publicaciones desde el panel.
+- **GoHighLevel**: para publicar o programar los clips en TikTok, YouTube Shorts e Instagram desde el
+  panel.
 - **OpenAI**: para generar imágenes, con costo por uso.
 
 Sin ninguna, los clips y la edición andan igual. Las claves van en `.env`, que pegás vos en el editor:

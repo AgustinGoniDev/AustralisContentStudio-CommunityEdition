@@ -243,6 +243,10 @@ def check_dependencies(report: Report) -> None:
         report.add('Recomendado', 'yt-dlp', INFO,
                    'No está: no se puede bajar un video de YouTube ni su miniatura. Con el archivo en disco, '
                    'los clips no lo necesitan.', extra, COMMAND)
+    if importlib.util.find_spec('requests') is None:
+        report.add('Recomendado', 'requests', INFO,
+                   'No está: la herramienta de GoHighLevel (tools/ghl/ghl.py) no arranca, y el panel no puede '
+                   'publicar ni leer el calendario. Los clips no la necesitan.', _deps_fix(), COMMAND)
     if importlib.util.find_spec('youtube_transcript_api') is None:
         report.add('Recomendado', 'youtube-transcript-api', INFO,
                    'No está: no se baja la transcripción de un video público de YouTube (la investigación de '
@@ -459,10 +463,14 @@ def check_node(report: Report) -> None:
                                         'y la edición no lo necesitan.', INSTALL['node'][SYSTEM], COMMAND)
         return
     version = out.strip()
-    match = re.match(r'v?(\d+)', version)
+    match = re.match(r'v?(\d+)\.(\d+)', version)
     if match and int(match.group(1)) < MIN_NODE:
         report.add(group, 'Node', WARN, f'Node {version}: hace falta {MIN_NODE} o superior para {off}.',
                    INSTALL['node'][SYSTEM], COMMAND)
+    elif match and int(match.group(1)) == MIN_NODE and int(match.group(2)) < 13:
+        # El panel guarda sus datos con node:sqlite, que viene sin bandera desde Node 22.13.
+        report.add(group, 'Node', WARN, f'Node {version}: el panel necesita 22.13 o superior (la base SQLite que trae '
+                                        'Node). La conexión con YouTube anda igual.', INSTALL['node'][SYSTEM], COMMAND)
     else:
         report.add(group, 'Node', OK, f'Node {version}')
 

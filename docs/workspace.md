@@ -5,8 +5,10 @@ citas de clientes, borradores sin aprobar y videos que pesan gigas. Esta nota de
 la forma de cada archivo que leen y escriben las capacidades. Si una capacidad necesita un campo
 nuevo, se suma acá primero.
 
-El panel local (`panel/`) muestra los clips. Las piezas y el inventario no pasan por el panel: son
-estos archivos, y se leen y escriben con `tools/content/records.py`.
+El panel local (`panel/`) muestra los clips de `clips/`, guarda lo que la persona decide de cada uno
+(el veredicto y el estado de cada red en GoHighLevel) en `panel.db` y sus corridas en `.panel/`. Las
+piezas y el inventario no pasan por el panel: son estos archivos, y se leen y escriben con
+`tools/content/records.py`.
 
 ## El mapa
 
@@ -29,6 +31,8 @@ workspace/
 ├── imagenes/<fecha>-<slug>/   una imagen generada: <preset>-<slug>.png, imagen.json
 ├── clips/, editar/            los clips y las ediciones (sacar-clips, armar-clips, editar-*)
 ├── recordings/, edited/       las grabaciones y los videos terminados, si config.json no apunta a otro lado
+├── panel.db                   la base del panel (SQLite): veredictos de los clips y publicaciones por red
+├── .panel/                    las corridas del panel en curso y su bitácora (bitacora.jsonl)
 └── arranque.md                el estado de la entrevista de marca
 ```
 

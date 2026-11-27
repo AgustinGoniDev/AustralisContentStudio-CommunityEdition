@@ -16,6 +16,10 @@ dependencies = [
     "playwright>=1.47",
     # La transcripción de un video público de YouTube: la investigación de outliers y el anti-copia.
     "youtube-transcript-api>=1.2",
+    # La herramienta de GoHighLevel (tools/ghl/): el Social Planner y el CDN, para publicar desde el panel.
+    "requests>=2.31",
+    # La base de zonas horarias: Windows no la trae, y GoHighLevel lee la zona de config.json.
+    "tzdata>=2024.1; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
