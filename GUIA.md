@@ -1,0 +1,282 @@
+# Guía del estudio
+
+Cómo está armado el estudio, cómo se usa de punta a punta y dónde se cambia cada cosa. No hace
+falta leerla entera: buscá la sección de lo que querés hacer. Para arrancar por primera vez, el
+[README](README.md).
+
+Casi todo se puede pedir en palabras dentro de Claude Code («cambiá el color de los subtítulos»,
+«sumá una regla para los clips»). Esta guía dice qué archivo toca cada pedido, para que sepas qué
+mirar y qué versionar.
+
+---
+
+## 1. Cómo está armado
+
+```
+method/            CÓMO se trabaja: los procesos de producción, paso a paso
+   │  lo citan
+   ▼
+.claude/skills/    QUÉ hace Claude en cada paso: una capacidad por tarea
+.claude/agents/    los roles largos (investigar outliers, producir un video)
+   │  corren
+   ▼
+tools/             los MOTORES: transcribir, cortar, montar, dibujar, publicar
+   │  los usa también
+   ▼
+panel/             la PANTALLA para revisar, aprobar y programar los clips
+
+brand/ + config.json   lo TUYO: tu marca, tu voz, tus reglas, tus carpetas. Lo leen todos
+workspace/             donde ATERRIZA lo que se produce. No se versiona
+```
+
+- **`method/`** guarda los procesos genéricos: [producir un video de YouTube](method/producir-video-youtube.md),
+  [producir reels](method/producir-reels.md) y [el email de cada video](method/compartir-video-por-email.md).
+  Las capacidades citan sus pasos por número. Lo que es tuyo (cada cuánto publicás, desde qué número
+  algo funcionó) no está acá: está en `brand/` y en `config.json`.
+- **Las capacidades** (`.claude/skills/<nombre>/SKILL.md`) son instrucciones en español que Claude
+  sigue. Claude Code las carga al arrancar y elige cuál usar por lo que pedís; también se llaman con
+  `/<nombre>`. La tabla «Te piden… → capacidad» de [`CLAUDE.md`](CLAUDE.md) es el índice.
+- **Los motores** (`tools/`) hacen el trabajo pesado y siempre igual: no tienen criterio. El
+  criterio (qué momento sirve, qué se corta) está en las capacidades, en un solo lugar.
+- **El panel** ([`panel/LEEME.md`](panel/LEEME.md)) corre los mismos motores con los mismos archivos:
+  un clip sale igual desde el panel que desde Claude Code.
+- **`workspace/`** tiene una carpeta por tipo de pieza (`clips/`, `videos/`, `instagram/`,
+  `emails/`…). El mapa completo y la forma de cada archivo están en [`docs/workspace.md`](docs/workspace.md).
+
+**Siempre se trabaja desde la raíz del repositorio**, en Claude Code y en el panel. Abierto en una
+subcarpeta, Claude no carga las reglas ni los permisos del estudio.
+
+---
+
+## 2. De punta a punta
+
+El recorrido completo de un video de YouTube y lo que sale de él. Cada paso se puede hacer suelto:
+si tenés una grabación, podés empezar directo por editar o por los clips.
+
+| Paso | Qué pedís | Capacidad o agente | Qué queda |
+|---|---|---|---|
+| Investigar | «buscá los outliers de la semana» | agente `investigar-yt-tema` | fichas en `workspace/research/` y en `workspace/inventario.json` |
+| Planificar | «planificá la semana de YouTube» | `planificar-semana-youtube` | las piezas en `workspace/piezas.json` y una carpeta por video en `workspace/videos/` |
+| Guion | ángulo, título, miniatura, guion y chequeos | agente `generar-yt-video`, en el hilo principal: `claude --agent generar-yt-video "<pieza>"` | `video.md` del video, aprobado paso a paso |
+| Miniatura | «armá la miniatura» (con costo, pide OpenAI) | `generar-imagen` | `workspace/imagenes/` |
+| Presentación | «armá la presentación del video» | `armar-presentacion-yt` (deck) o `armar-presentacion-canvas` (tablero) | un HTML para mostrar en cámara |
+| Grabar | — | vos | la grabación, en `folders.recordings` de `config.json` |
+| Editar | «editá la presentación», después «editá el video» | `editar-yt-mid` (la presentación, con tarjetas) → `editar-yt-low` (el cuerpo: cortes, audio, subtítulos, con la presentación adelante) | el video terminado en `folders.edited` |
+| Publicar | «ya subí el video en privado» | `publicar-yt-video` | descripción, links con UTM, capítulos y comentario fijado, aplicados con tu sí |
+| Clips | «sacá clips de este video» | `sacar-clips` → `armar-clips`, o el panel | `workspace/clips/<slug>/` |
+| Revisar y programar | — | el panel: Clips, Publicar, Calendario | veredictos y publicaciones en `workspace/panel.db` |
+| Distribuir | «escribí el mail del video», «pasá este video a un post», «armá un carrusel» | `escribir-email`, `crear-post-linkedin`, `armar-carrusel`, `generar-yt-guia` | borradores en `workspace/` |
+| Medir | «cómo viene el canal» | `analizar-yt-video` (pide YouTube conectado) | un informe; la lectura de cada pieza va a `piezas.json` |
+
+Los reels nativos tienen su propio recorrido ([`method/producir-reels.md`](method/producir-reels.md)):
+`generar-ig-reel` escribe los guiones → grabás en vertical → `editar-reel-low` (cortes, audio y
+subtítulos) o `editar-reel-mid` (además, tarjetas, el texto del gancho y la placa final).
+
+Fuera de la cadena: `capturar-observaciones` anota lo que ves en tu trabajo antes de que se pierda
+(lo usa la investigación), y `youtube-transcript` trae el texto de cualquier video público.
+
+**Nada se publica solo.** Las capacidades redactan, editan y dejan archivos; lo que sale a una
+plataforma sale con tu confirmación.
+
+---
+
+## 3. Dónde se cambia cada cosa
+
+### Tu marca visual: `brand/brand.json`
+
+Lo más simple es pedirlo («cambiá el acento a naranja») o rehacer el área 5 de `/arranque`. A mano:
+
+| Clave | Qué cambia |
+|---|---|
+| `name` | El nombre de la marca: la firma del carrusel, el email |
+| `colors` | Los colores de las tarjetas, las presentaciones, el tablero y el carrusel (`accent`, `deep`, `cream`, `text`…) |
+| `subtitles` | Los subtítulos y el título de los clips y los videos: `text`, `outline`, `highlight` (la palabra resaltada), `title_text` y `title_box` |
+| `fonts` | `display` y `display_file` (subtítulos, título de los clips, caja del llamado, marca de agua); `titles`, `body`, `emphasis` y `mono` (las piezas en HTML); `files` para las tuyas. Cómo sumar una: [`brand/fonts/LEEME.md`](brand/fonts/LEEME.md) |
+| `logo`, `isotype` | Rutas a tus archivos en `brand/assets/`. Los usan las presentaciones, el tablero, el carrusel y las tarjetas; sin ellos, salen sin imagen de marca |
+| `watermark` | La marca de agua de los clips: `text` o `file` (una imagen), `icon` (`youtube`, `isotype`, `none` o un PNG), `width`, `opacity` |
+| `vocabulary` | Los nombres propios y términos que la transcripción tiene que escribir bien |
+
+- **Cambiar un solo color no alcanza.** Los tonos intermedios (degradados, el acento sobre fondo
+  claro) salen de colores como `accent_deep` y `accent_dim`. Para rehacer la paleta entera desde tres
+  o cuatro colores: `python tools/setup/brand_check.py paleta --fondo "#101418" --acento "#FF5A36"`
+  (muestra la propuesta; `--escribir` la guarda).
+- **Después de cambiarla**: `python tools/setup/brand_check.py` revisa que todo se pueda dibujar, y
+  `python tools/theme/theme.py check` dice qué tipografía no se va a ver como pediste.
+- **Una pieza ya hecha** (una presentación, un tablero) toma la marca nueva con
+  `python tools/theme/theme.py apply <archivo.html>`. Para los clips, volvé a correr `armar-clips` (o
+  «rehacer» en el panel): rehace solo los que cambian.
+- **Logos de otras marcas** en las tarjetas y presentaciones: `brand/assets/logos.svg` arranca vacío y
+  se llena con `node .claude/skills/armar-presentacion-yt/assets/traer-logos.js <marca>`. El uso de
+  una marca ajena es tu responsabilidad.
+
+Cómo llega la marca a cada pieza: `tools/studio_config.py` la lee y `tools/theme/theme.py` la
+convierte en variables CSS para todo lo que se dibuja en HTML.
+
+### Tu voz, tu público y tus temas
+
+| Archivo | Qué guarda | Quién lo lee |
+|---|---|---|
+| [`brand/perfil.md`](brand/perfil.md) | Quién sos, qué vendés, lo que repetís siempre | Guiones, posts, emails |
+| [`brand/avatar.md`](brand/avatar.md) | A quién le hablás: su dolor, sus objeciones, su jerga | Todo lo que escribe por vos |
+| [`brand/voz.md`](brand/voz.md) | Cómo hablás, palabras prohibidas, líneas rojas | Todo lo que escribe por vos |
+| [`brand/temas.md`](brand/temas.md) | Tus temas con sus claves de búsqueda, los vetos, tu canal | La investigación de outliers |
+| [`brand/casos.md`](brand/casos.md) | Casos de tus clientes, sin nombres | Los videos de servicio |
+
+Se rehacen con `/arranque` (pedí el área que querés rehacer) o a mano. El encabezado de cada uno
+(`status: template | draft | complete`) le dice al estudio si está completo: si lo completás a mano,
+cambialo a `complete`.
+
+### Las reglas: `brand/reglas.md`
+
+Una preferencia que tiene que valer siempre, en una línea, con su destino:
+
+```
+- [clips] El título nunca pasa de seis palabras.
+- [todo] Nunca nombrar a un cliente sin su permiso.
+```
+
+Destinos: `[clips]`, `[reels]`, `[youtube]`, `[carrusel]`, `[email]`, `[linkedin]` y `[todo]`. **Una
+regla gana sobre lo que dice la capacidad.** La elección de momentos del panel también lee las
+`[clips]` y `[todo]`.
+
+### Qué momento sirve para un clip
+
+Los criterios viven en un solo lugar: [`.claude/skills/sacar-clips/SKILL.md`](.claude/skills/sacar-clips/SKILL.md),
+de «Qué se aprueba» a «Sé duro». El panel lee esa skill entera en cada corrida, así que un cambio ahí
+vale para los dos. Para un ajuste chico, una regla `[clips]`; para cambiar la vara, la skill.
+
+Un video de menos de ocho o diez minutos suele no dar ningún clip: los criterios esperan uno cada
+tres minutos y no se aflojan. No es una falla; el panel y Claude dicen por qué.
+
+### El estilo de cada edición
+
+| Edición | Dónde está el estilo |
+|---|---|
+| Clips | `armar-clips`, sección «Edición liviana» (música, marca de agua, caja del llamado) y «Las opciones del video» (velocidad, duraciones) |
+| Video de YouTube, simple | `editar-yt-low`: «El criterio de corte» y «Dónde van los subtítulos» |
+| Video de YouTube, con tarjetas | [`editar-yt-mid/references/estilo.md`](.claude/skills/editar-yt-mid/references/estilo.md) |
+| Reel, simple | `editar-reel-low`: «El ritmo» |
+| Reel, con tarjetas | [`editar-reel-mid/references/estilo.md`](.claude/skills/editar-reel-mid/references/estilo.md) |
+
+Los `estilo.md` son un punto de partida: cuánto se anima, qué tarjetas, qué sonidos. Cambialos con tu
+criterio, o pedí `/mejorar-capacidad` con piezas que no te gustaron.
+
+### Los llamados de cierre de los clips: `brand/llamados.json`
+
+La palabra que cada clip pide comentar («Comentá VIDEO y te paso el video completo»). Cada llamado
+tiene `palabra`, `frase`, `recibe` (qué le llega a quien comenta) y `flujo` (la respuesta automática
+que lo cumple); `por_defecto.clips` es la que usan los clips si no se dice otra. **Sumá una palabra
+recién cuando su respuesta automática existe** en tu herramienta de mensajes. Con la lista vacía,
+los clips cierran sin llamado.
+
+### Umbrales, cadencia y medición
+
+| Qué | Dónde |
+|---|---|
+| Qué cuenta como outlier (vistas mínimas, minutos, mediana del canal, múltiplo) | `config.json`, `outliers` ([`tools/outliers/LEEME.md`](tools/outliers/LEEME.md)). La extensión Radar tiene su propia vara en el código: `VARA` en `tools/radar/radar.js` |
+| Cuántos videos por semana, de qué rama y qué días | [`brand/canales.md`](brand/canales.md), «Los canales». Sin eso, de cada tres, dos outliers y uno de servicio |
+| Desde qué número una pieza funcionó | `brand/canales.md`, «Cómo medís». Sin eso, los puntos de partida del método |
+| A cuántos días se lee cada pieza | `config.json`, `reading_days` |
+| El largo de un reel y del gancho, el ritmo de habla | `config.json`, `reels` |
+| Los ángulos de los reels y su palabra | `brand/canales.md`, «Ángulos» |
+
+### Lo de esta máquina: `config.json`
+
+`language` (el idioma de la transcripción y de los textos), `timezone` (la hora de lo que se
+programa), `folders` (las grabaciones, la vertical para clips, los videos terminados, tu música),
+`layout.camera_column` (dónde está la cámara en la escena dividida) y `utm` (los destinos de los
+links de tus videos). Las rutas relativas se cuentan desde la raíz. El detalle de cada clave, en el
+[README](README.md#configuración).
+
+### Un nivel de edición nuevo
+
+Las ediciones se nombran por formato y nivel: `editar-<yt|reel>-<nivel>`. Hoy hay `low` y `mid`.
+
+1. **Si es otro estilo con los mismos motores** (más o menos tarjetas, otro ritmo, sin sonidos), no
+   hace falta un nivel nuevo: es un cambio de `estilo.md`.
+2. **Si es otra forma de editar**, armalo con `/capacidad` partiendo del nivel más parecido: copia
+   `.claude/skills/editar-reel-mid/` (por ejemplo) a `.claude/skills/editar-reel-<nivel>/`, cambiá
+   `name` y la `description` (con sus disparadores y qué nivel **no** es), y escribí su
+   `references/estilo.md` con dos o tres videos tuyos de referencia.
+3. Sumalo a la tabla de `CLAUDE.md` y corregí el «NO es» de los niveles vecinos para que Claude no
+   los confunda.
+4. Probalo con una grabación real. Si el nivel necesita un efecto que los motores no tienen
+   (`tools/animar/`, `tools/motion/`), eso ya es desarrollo.
+
+### Una conexión nueva
+
+`/agregar-conexion`. Elige el camino más barato (una CLI, un script o un MCP) y lo deja como las
+conexiones que ya existen: la clave en `.env` (con su línea en `.env.example`), un bloque en
+`tools/setup/connections.py` que `/chequeo` muestra solo, y una sección en `/conectar` con su
+prueba real.
+
+### Una capacidad nueva, o mejorar una
+
+- **`/capacidad`**: te entrevista sobre el último caso real de algo que hacés a mano, con dos o tres
+  ejemplos tuyos, y deja la nota del proceso en `method/capacidades/<slug>.md` y la skill en
+  `.claude/skills/<slug>/`.
+- **`/mejorar-capacidad`**: junta lo que pasó cuando se usó una capacidad (los clips aprobados y
+  rechazados en el panel, con tus notas; lo que corregiste a mano) y propone un cambio a su skill o
+  una regla en `brand/reglas.md`. Aplica solo lo que aprobás. Para que tenga evidencia, dejá una nota
+  cuando rechazás un clip en el panel.
+
+---
+
+## 4. Traer las actualizaciones
+
+Si seguiste el README, el repositorio original es el remoto `upstream`. Para traer lo nuevo:
+
+```bash
+git status                                  # lo tuyo, commiteado antes de empezar
+git fetch upstream
+git log --oneline HEAD..upstream/main       # qué trae
+git merge upstream/main
+```
+
+Antes del merge, leé el `CHANGELOG.md` de la versión nueva (`git show upstream/main:CHANGELOG.md`).
+
+**Qué es tuyo y qué es del estudio:**
+
+| Tuyo: si hay conflicto, gana tu versión | Del estudio: tomá la nueva |
+|---|---|
+| `brand/` entero, `config.json` | `tools/`, `panel/`, `method/*.md`, `docs/` |
+| Tus capacidades y `method/capacidades/` | Las capacidades que trae el estudio |
+| `.mcp.json`, si armaste uno | `CLAUDE.md`, `README.md`, `GUIA.md`, `CHANGELOG.md`, `.env.example`, `pyproject.toml` |
+| `.env` y `workspace/` | — (no se versionan: el merge no los toca) |
+
+- **Conflicto en lo tuyo** (durante el merge, «ours» es tu versión):
+  `git checkout --ours -- brand config.json`, `git add brand config.json` y `git commit`.
+- **Claves nuevas en `config.json`**: mirá `git diff HEAD upstream/main -- config.json` y sumá a mano
+  las que falten. Lo mismo con secciones nuevas en las plantillas de `brand/`.
+- **Si cambiaste una capacidad del estudio** (con `/mejorar-capacidad`), un conflicto ahí es
+  esperable: pedile a Claude «resolvé el conflicto de `<archivo>` conservando mi cambio y sumando lo
+  nuevo».
+- **Después del merge**: `uv sync` (o `pip install -e .`) si cambió `pyproject.toml`;
+  `npm --prefix panel ci` y `npm --prefix panel run build` si cambió el panel; y `/chequeo`.
+
+---
+
+## 5. Si algo falla
+
+**Primero, `/chequeo`.** Prueba la máquina de verdad (ffmpeg y sus filtros, el encoder, Python y sus
+dependencias, Chromium, Node) y separa lo que se arregla con un comando de lo que te necesita.
+
+| Lo que pasa | Por qué, y qué hacer |
+|---|---|
+| Claude no sabe la «clave del sistema» | Abriste Claude Code fuera de la raíz: cerralo y abrilo en la carpeta del repositorio |
+| `/chequeo` avisa de una carpeta sincronizada | El repositorio está en OneDrive, iCloud, Dropbox o Google Drive: los videos pesan gigas y la sincronización traba los renders. Movelo a una carpeta común |
+| Los clips o el video salen sin subtítulos, o con otra letra | A tu ffmpeg le falta libass o no encuentra la tipografía: `/chequeo` lo prueba y dice cómo conseguir uno completo |
+| `python` no existe (Mac) | Usá `python3`, o `uv run python`. En Windows, `python3` puede ser el atajo de la Microsoft Store |
+| La primera transcripción tarda mucho | Baja el modelo de transcripción (cientos de megas) una sola vez. Sin placa NVIDIA, transcribe por CPU: más lento, mismo resultado para elegir |
+| Ningún momento sirve para un clip | Ver «Qué momento sirve para un clip»: casi siempre es una grabación corta o muy general. Probá con una de diez minutos o más |
+| `armar-clips` se niega a montar | Dice qué falta: el archivo de video, la marca de agua, o el link del video completo para la miniatura (que necesita `yt-dlp`, el extra `full`) |
+| Las ediciones con tarjetas tardan o fallan al dibujar | HyperFrames usa tu Chrome o baja uno la primera vez; las tipografías del tema de partida se bajan de Google Fonts y necesitan red |
+| El panel no arranca | Necesita Node 22.13 o superior y `npm --prefix panel install` y `build` la primera vez. Si el puerto 3000 está ocupado, otro con la variable `PORT` ([`panel/LEEME.md`](panel/LEEME.md)) |
+| El panel dice que no encuentra `claude` | La elección de momentos usa tu Claude Code: tiene que estar instalado y con la sesión iniciada |
+| YouTube: `NO_TOKENS` o `invalid_grant` | Falta autorizar, o venció la autorización (a los siete días con el cliente en modo de prueba): `/operar-auth-youtube` |
+| GoHighLevel: sale con 3, o un 401/403 | Falta una clave, o el token no tiene los permisos: `/conectar`, bloque GoHighLevel |
+| Claude pide permiso para un comando | Es un comando que `.claude/settings.json` no tiene permitido: leé qué hace antes de aceptar |
+| Una capacidad no hace lo que dice su `SKILL.md` | Puede que tengas una skill personal con el mismo nombre en `~/.claude/skills/`: gana en silencio sobre la del estudio. `/chequeo` lo avisa |
+
+Las capacidades largas tienen su propia tabla de problemas y una sección «Lo que todavía no está
+verificado»: si una falla, el mensaje casi siempre dice qué falta.

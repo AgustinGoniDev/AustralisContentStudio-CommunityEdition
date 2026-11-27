@@ -20,6 +20,7 @@ llegó al contexto o el sistema está operando sin sus reglas.
   (`producir-video-youtube.md`), un reel (`producir-reels.md`) y el email de un video
   (`compartir-video-por-email.md`, con la doctrina de `email.md`). Las capacidades citan sus pasos por
   número. Lo que es de la persona (cadencia, umbrales, canales) lo leen de `brand/` y `config.json`.
+  En `capacidades/` van las notas del proceso de las capacidades que arma la persona con `capacidad`.
 - `.claude/skills/` — las capacidades. Claude Code las registra al arrancar y elige cuál aplica por
   su `description`.
 - `.claude/agents/` — los roles: `investigar-yt-tema` (busca los outliers de la semana) y
@@ -29,15 +30,17 @@ llegó al contexto o el sistema está operando sin sus reglas.
   único lugar donde se encuentra la raíz y se leen `config.json`, `.env` y `brand/brand.json`.
   `tools/setup/` tiene lo del arranque: el chequeo del entorno, la revisión de la marca y el estado
   de las conexiones. `tools/theme/` convierte `brand.json` en el tema de las piezas en HTML
-  (variables CSS y tipografías). `tools/content/` lleva las piezas y el inventario; `tools/utm/`, los links con
-  UTM; `tools/youtube-channel-admin/`, el canal propio por OAuth; `tools/ghl/`, el Social Planner de
-  GoHighLevel (opcional).
+  (variables CSS y tipografías). `tools/content/` lleva las piezas, el inventario y el registro de
+  uso de los clips (`feedback.py`); `tools/utm/`, los links con UTM; `tools/youtube-channel-admin/`,
+  el canal propio por OAuth; `tools/ghl/`, el Social Planner de GoHighLevel (opcional).
 - `workspace/` — donde aterriza lo que se produce. No viaja con el repositorio. Las piezas de la
   semana (`piezas.json`), el inventario (`inventario.json`) y la forma de cada archivo están en
   `docs/workspace.md`.
 - `panel/` — el panel local: correr los clips de una grabación, revisarlos, aprobarlos o
   descartarlos, y programarlos en GoHighLevel, con un calendario de lo programado. Cómo se arranca y
   qué hace cada pantalla: `panel/LEEME.md`.
+- `GUIA.md` — cómo está armado el estudio, el recorrido de punta a punta, dónde se cambia cada cosa,
+  cómo se traen las actualizaciones y qué hacer si algo falla. Es lo que se lee antes de modificarlo.
 - `docs/` — notas técnicas para quien modifique el sistema.
 - `config.json` — las carpetas de esta máquina, el idioma, la zona horaria, los UTM, la vara de los
   outliers, el largo de los reels y a cuántos días se lee cada pieza. Sin secretos.
@@ -101,6 +104,10 @@ sin completar usan el tema de partida.
 | Un post de LinkedIn | `crear-post-linkedin` |
 | Una guía o un recurso descargable a partir de un video | `generar-yt-guia` |
 | Anotar una observación del trabajo antes de que se pierda | `capturar-observaciones` |
+| Que el estudio haga algo nuevo que la persona hoy hace a mano | `capacidad`: baja su proceso real y arma la skill |
+| Que una capacidad trabaje distinto, o arreglar algo que sale mal siempre | `mejorar-capacidad`: propone un cambio a la skill o una regla, con la evidencia de su uso |
+| Sumar un servicio o una herramienta externa (una API, una CLI, un MCP) | `agregar-conexion` |
+| Entender cómo está armado el estudio o dónde se cambia algo | `GUIA.md` |
 
 La cadena de YouTube se corre en orden (`method/producir-video-youtube.md`): `investigar-yt-tema` →
 `planificar-semana-youtube` → `generar-yt-video` → `armar-presentacion-yt` → grabar → `editar-yt-mid`
@@ -110,8 +117,8 @@ falta. Las capacidades de edición se nombran por formato y nivel, `editar-<yt|r
 es la edición simple (corte, audio y subtítulos); `mid` le suma las tarjetas y los gráficos de la
 marca anclados a lo que se dice. El nivel `full` (la edición dopamínica) no está en esta versión.
 
-Si te piden algo que no está en la tabla, decí que todavía no está en esta versión. No inventes ni
-simules una capacidad que no existe.
+Si te piden algo que no está en la tabla, decí que todavía no está en esta versión y ofrecé armarlo
+con `capacidad`. No inventes ni simules una capacidad que no existe.
 
 ## Reglas de trabajo
 

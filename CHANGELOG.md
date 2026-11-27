@@ -4,94 +4,108 @@ Este archivo registra los cambios de cada versión. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Semantic Versioning](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [0.1.0] - 2026-11-27
+
+La primera versión. Probada en Windows con una placa NVIDIA; ver «Sin probar» antes de usarla en una
+Mac o contra una cuenta real.
 
 ### Agregado
 
-- Esqueleto del repositorio: estructura de carpetas, `CLAUDE.md`, configuración (`config.json`,
-  `.env.example`), permisos de Claude Code y dependencias de Python.
-- Capa de configuración (`tools/studio_config.py`): la raíz por el marcador `.studio-root`,
-  `config.json`, `.env` y `brand/brand.json`.
-- Marca de la persona en `brand/`: `brand.json` (con una paleta de partida),
-  `llamados.json`, `glosario.json` y `reglas.md`.
-- Motores de clips, edición, subtítulos y reels en `tools/`, con el encoder elegido por plataforma
-  (VideoToolbox en macOS, NVENC en Windows, libx264 de respaldo) y el idioma de `config.json`.
-- Capacidades `sacar-clips`, `armar-clips` (nivel simple), `editar-yt-low` y `editar-reel-low`.
-- Onboarding: `chequeo` (prueba real del entorno en macOS y Windows, con el estado LISTO, CON
-  AVISOS o BLOQUEADO), `arranque` (la entrevista de marca en seis áreas, que retoma desde
-  `workspace/arranque.md` y cierra con los clips de un video propio) y `conectar` (YouTube,
-  GoHighLevel y OpenAI por bloques, con la guía del cliente OAuth de Google Cloud).
-- Herramientas del arranque en `tools/setup/`: `check.py` (el chequeo), `brand_check.py` (revisa
-  `brand.json` y arma una paleta a partir de los colores base) y `connections.py` (qué claves tienen
-  valor, sin mostrarlas, y la prueba de OpenAI).
-- Plantillas de `brand/`: `perfil.md`, `avatar.md`, `voz.md`, `temas.md` y `canales.md`, con su
-  estado en el encabezado (`status: template | draft | complete`).
-- El método de producción en `method/`: un video de YouTube en dos ramas, outlier y servicio
-  (`producir-video-youtube.md`), los reels nativos (`producir-reels.md`) y el email de cada video
-  (`compartir-video-por-email.md` y `email.md`). La cadencia, los umbrales, los canales y las
-  herramientas se leen de `brand/canales.md` y `config.json`.
-- Investigación de YouTube: el agent `investigar-yt-tema`, con el motor de outliers
-  (`tools/outliers/`, búsqueda en 15 idiomas sin API, con la vara en `config.json`) y la extensión de
-  Chrome Radar (`tools/radar/`).
-- Producción de YouTube: `planificar-semana-youtube` y el agent `generar-yt-video` (ángulo,
-  packaging, guion, chequeos que frenan y brief de slides, con aprobación en cada paso).
-- Publicación en YouTube: `publicar-yt-video`, con el generador local de links con UTM
-  (`tools/utm/utm.py`, configurado en `config.json`) y la herramienta del canal propio
-  (`tools/youtube-channel-admin/`: autorización OAuth, métricas, transcripción y aplicación de la
-  publicación por partes, que simula por defecto).
-- Capacidades de YouTube: `analizar-yt-video`, `youtube-transcript`, `obtener-transcript-canal-youtube`
-  y `operar-auth-youtube`.
-- Distribución y contenido: `generar-ig-reel`, `escribir-email`, `crear-post-linkedin`,
-  `generar-yt-guia`, `capturar-observaciones` y `generar-imagen` (opcional, con la API de OpenAI).
-- Las piezas y el inventario como archivos de `workspace/` (`piezas.json`, `inventario.json`), con
-  su formato en `docs/workspace.md` y su herramienta, `tools/content/records.py`; además, el
-  calendario de la semana (`semana.py`) y el largo de un reel (`duracion.py`).
-- `brand/casos.md`, la plantilla de los casos de clientes para los videos de servicio, sin nombres.
-- Dependencias: `youtube-transcript-api`, y el extra `images` (`openai`) para generar imágenes.
-- El panel local (`panel/`, Next.js): la pantalla Clips corre los pasos de `sacar-clips` y
-  `armar-clips` sobre una grabación de las carpetas de `config.json`, con los criterios de la skill y
-  las reglas de `brand/reglas.md`; el editor de cada video corrige título, velocidad, llamado, marca
-  de agua y valores del video, rehace un clip o todos, y aprueba o descarta cada clip atado a la
-  huella de su render; Publicar programa o publica los clips aprobados en TikTok, YouTube Shorts e
-  Instagram por GoHighLevel (Instagram sin probar con una cuenta real), con ensayo antes de cada
-  envío y una reserva por red; Calendario muestra lo programado por semana o en lista. Guarda sus
-  datos en SQLite (`workspace/panel.db`), escucha solo en `127.0.0.1` y corre en macOS y Windows.
-  Cómo se usa: `panel/LEEME.md`.
-- La herramienta de GoHighLevel (`tools/ghl/ghl.py`): `probar`, `social cuentas | listar |
-  programados | publicar` y `media subir`, con ensayo por defecto y los códigos de salida 0, 1, 2, 3
-  y 4. La zona horaria sale de `config.json`. Pruebas sin red en `tools/ghl/test_ghl.py`.
-- Edición con tarjetas (nivel `mid`): `editar-yt-mid` (la presentación de un video, o un video con
-  tarjetas, que después pega `editar-yt-low`) y `editar-reel-mid` (el reel con tarjetas, el texto del
-  gancho y la placa final), con los motores `tools/motion/` (las tarjetas de los reels, con sus
-  efectos de sonido CC0), el resto de `tools/animar/` (tarjetas, escenas y movimientos de cámara, con
-  GSAP local) y de `tools/presentacion/`. Dibujan con HyperFrames (por `npx`, versión fijada) y el
-  Chrome del sistema, que se busca según la plataforma.
-- Piezas con diseño: `armar-presentacion-yt` (el deck HTML para mostrar en cámara, con su
-  verificador opcional), `armar-presentacion-canvas` (el tablero) y `armar-carrusel` (nueve láminas
-  exportadas a PNG, sin publicar).
-- El tema visual de la marca (`tools/theme/theme.py`): convierte `brand/brand.json` en variables CSS
-  (colores, ternas para transparencias, tonos derivados y familias) y en las tipografías de cada
-  pieza; `apply` actualiza una pieza ya hecha cuando cambia la marca.
-- `brand/fonts/` con su guía para sumar una tipografía propia, `brand/assets/iconos.svg` (íconos de
-  trazo) y `brand/assets/logos.svg`, la biblioteca de logos que arranca vacía y llena a pedido
-  `traer-logos.js`.
+**Puesta en marcha**
+- `chequeo`: prueba real del entorno en macOS y Windows (Python y sus dependencias, ffmpeg con los
+  filtros que usan los motores, el encoder por plataforma, la GPU, Node, Playwright con Chromium, el
+  Chrome de las ediciones con tarjetas y git) y de los riesgos que rompen en silencio (el remoto
+  original, skills personales con el mismo nombre, una carpeta sincronizada, Claude Code abierto
+  fuera de la raíz). Responde LISTO, CON AVISOS o BLOQUEADO.
+- `arranque`: la entrevista de marca en seis áreas, de a una pregunta, que retoma desde
+  `workspace/arranque.md` y cierra con los clips de un video propio.
+- `conectar`: YouTube (con la guía del cliente OAuth de Google Cloud), GoHighLevel y OpenAI, por
+  bloques y con una prueba real cada uno. Las claves viven en `.env`, que Claude no lee.
+- `tools/setup/`: el chequeo (`check.py`), la revisión de la marca y la paleta desde tres o cuatro
+  colores (`brand_check.py`) y el estado de las conexiones sin mostrar valores (`connections.py`).
 
-### Cambiado
+**La marca de la persona**
+- `brand/`: `brand.json` (nombre, colores, subtítulos, tipografías, logo, isotipo, marca de agua y
+  vocabulario, con la paleta de Australis como tema de partida), `llamados.json`, `glosario.json`,
+  `reglas.md` y las plantillas de `perfil.md`, `avatar.md`, `voz.md`, `temas.md`, `canales.md` y
+  `casos.md`, con su estado en el encabezado.
+- El tema visual (`tools/theme/theme.py`): `brand.json` en variables CSS y tipografías para todas las
+  piezas en HTML; `apply` actualiza una pieza ya hecha. `brand/fonts/` para las tipografías propias.
+- `config.json` para lo que no es secreto (idioma, zona horaria, carpetas, UTM, la vara de los
+  outliers, el largo de los reels, los días de lectura) y `tools/studio_config.py`, el único lugar
+  que lo lee.
 
-- Las tipografías de `brand.json` llegan a los motores: `fonts.display_file` a los subtítulos, el
-  título y la caja del llamado de los clips y la marca de agua; `fonts.titles`, `body`, `emphasis` y
-  `mono` (con `fonts.files` para las propias) a las tarjetas, las presentaciones, el tablero y el
-  carrusel. `logo` e `isotype` llegan a las piezas con diseño, que funcionan sin ellos.
-  `watermark.icon` acepta `youtube`, `isotype`, `none` o una imagen. Con el tema de partida, la
-  salida y las huellas de los clips no cambian.
-- `/chequeo` dice con qué Chrome dibuja HyperFrames y prueba los subtítulos con la tipografía de la
-  marca; `brand_check.py` revisa las tipografías, el ícono de la marca de agua y que el nombre de
-  `fonts.display` coincida con su archivo.
+**Clips y edición**
+- `sacar-clips` y `armar-clips`: los momentos que se sostienen solos, con criterios escritos, y el
+  montaje vertical con subtítulos, título, marca de agua y la caja del llamado.
+- `editar-yt-low` y `editar-reel-low`: cortes, audio limpio y nivelado y subtítulos.
+- `editar-yt-mid` y `editar-reel-mid`: además, tarjetas y gráficos animados con la marca, anclados a
+  las palabras (HyperFrames, con GSAP local y efectos de sonido CC0).
+- `armar-presentacion-yt` (el deck para mostrar en cámara), `armar-presentacion-canvas` (el tablero)
+  y `armar-carrusel` (nueve láminas en PNG).
+- El encoder elegido por plataforma (VideoToolbox en macOS, NVENC con NVIDIA, libx264 de respaldo) y
+  la transcripción con faster-whisper (CUDA opcional, CPU con int8).
 
-- `config.json`: `utm` pasa a tener `destinations` y `own_domains` (sale `base_url`, que nada usaba),
-  y se suman `outliers`, `reels` y `reading_days`.
-- Dependencias: `requests` (GoHighLevel) y `tzdata` en Windows (la zona horaria de `config.json`).
-- `/chequeo` avisa si falta `requests` y si Node es anterior a 22.13 (el panel).
-- `brand/canales.md`: el formato de cada ángulo (palabra, idea, video de destino) y la sección de los
-  bloques fijos de las descripciones de YouTube. `brand/reglas.md` suma los destinos `[email]` y
-  `[linkedin]`.
+**YouTube y distribución**
+- El método de producción en `method/`: el video de YouTube en dos ramas (outlier y servicio), los
+  reels nativos y el email de cada video.
+- El agente `investigar-yt-tema` con el motor de outliers (15 idiomas, sin API) y la extensión de
+  Chrome Radar; `planificar-semana-youtube`; el agente `generar-yt-video` (ángulo, packaging, guion y
+  chequeos, con aprobación en cada paso).
+- `publicar-yt-video` con el generador local de links con UTM y `tools/youtube-channel-admin/`
+  (OAuth, métricas, transcripción y publicación por partes, que simula por defecto);
+  `analizar-yt-video`, `youtube-transcript`, `obtener-transcript-canal-youtube` y
+  `operar-auth-youtube`.
+- `generar-ig-reel`, `escribir-email`, `crear-post-linkedin`, `generar-yt-guia`,
+  `capturar-observaciones` y `generar-imagen` (opcional, con la API de OpenAI).
+- Las piezas y el inventario como archivos de `workspace/`, con su formato en `docs/workspace.md` y
+  su herramienta, `tools/content/records.py`.
+
+**El panel**
+- `panel/` (Next.js, SQLite en `workspace/panel.db`, solo en `127.0.0.1`): Clips corre los pasos de
+  `sacar-clips` y `armar-clips` sobre una grabación, con la skill entera y las reglas `[clips]`;
+  el editor corrige, rehace y aprueba o descarta cada clip atado a su render; Publicar programa los
+  aprobados en TikTok, YouTube Shorts e Instagram por GoHighLevel, con ensayo y una reserva por red;
+  Calendario muestra lo programado. Si la elección no encuentra momentos, el editor dice por qué.
+- `tools/ghl/ghl.py`: `probar`, `social cuentas | listar | programados | publicar` y `media subir`,
+  con ensayo por defecto.
+
+**Para modificarlo**
+- `GUIA.md`: cómo está armado, el recorrido de punta a punta, dónde se cambia cada cosa, cómo se
+  traen las actualizaciones y qué hacer si algo falla.
+- `capacidad`: baja el proceso real de la persona y genera una capacidad nueva, con la nota del
+  proceso en `method/capacidades/`.
+- `mejorar-capacidad`: propone un cambio a una skill o una regla de `brand/reglas.md` con la
+  evidencia de su uso; `tools/content/feedback.py` lee los veredictos del panel y los momentos
+  sacados del plan.
+- `agregar-conexion`: suma un servicio por el camino más barato (CLI, script o MCP), con la clave en
+  `.env`, su bloque en `/conectar` y su estado en `/chequeo`.
+
+### Sin probar
+
+- **macOS entero.** VideoToolbox (la prueba, la calidad, que se pasa de la escala de CRF sin medir, y
+  la caída en una Mac Intel), la transcripción por CPU, Playwright y HyperFrames, la búsqueda de
+  Chrome en `/Applications`, `node:sqlite` y los grupos de procesos del panel, `python3`, la
+  detección de iCloud, si el ffmpeg de Homebrew trae libass y las reglas de permiso.
+- **GoHighLevel con una cuenta real.** Ninguna publicación real desde el panel, en ninguna red.
+  Instagram por GoHighLevel (`--tipo reel`) nunca se confirmó; `social listar` y `media subir`
+  tampoco corrieron contra una cuenta.
+- **YouTube con OAuth real.** La autorización con un cliente propio, `fetch-metrics.js` y
+  `fetch-transcript.js` contra un canal, y una publicación real (`--apply`).
+- **La entrevista de `/arranque` con una persona.** Se probaron sus herramientas, no la
+  conversación.
+- Además: aprobar cortes de palabras con `borrador.py`, `entregar.py`, `huecos.py` y `animar.py` de
+  `tools/presentacion/`; un zócalo con isotipo en video; el tablero con video o imagen; cancelar una
+  corrida del panel.
+
+### Próximo
+
+- `armar-trailer-yt`, el tráiler de un video de YouTube para Instagram. El motor (`tools/trailer/`)
+  ya viaja porque lo usa la edición de reels.
+- El nivel Tarjetas de `armar-clips`: el motor (`tools/clips/edicion.py`) está, falta probarlo y que
+  la huella de un clip sume las tipografías y el color `danger`.
+- Las ediciones de nivel `full` (dopamínica).
+- Dibujar sin red: empaquetar las cuatro familias del tema de partida y usar GSAP local en
+  `tools/presentacion/catalogo.py`.
+- Que `brand_check.py` avise cuando se cambia el acento y sus tonos derivados quedan del tema de
+  partida.
