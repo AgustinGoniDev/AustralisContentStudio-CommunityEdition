@@ -29,6 +29,7 @@ workspace/
 ├── linkedin/<fecha>-<slug>/   un post: post.md, post.json
 ├── guias/<fecha>-<slug>/      una guía: guia.md, guia.json
 ├── imagenes/<fecha>-<slug>/   una imagen generada: <preset>-<slug>.png, imagen.json
+├── carruseles/<fecha>-<slug>/ un carrusel de Instagram: carrusel.html, 01.png a 09.png, carrusel.json
 ├── clips/, editar/            los clips y las ediciones (sacar-clips, armar-clips, editar-*)
 ├── recordings/, edited/       las grabaciones y los videos terminados, si config.json no apunta a otro lado
 ├── panel.db                   la base del panel (SQLite): veredictos de los clips y publicaciones por red
@@ -179,12 +180,13 @@ Cada carpeta tiene el borrador legible (`.md`) y un `.json` con su estado. El `.
 
 | Carpeta | Archivos | Quién los escribe |
 |---|---|---|
-| `videos/<fecha>-<slug>/` | `brief.md` y `video.json` (`tipo: "video"`, `piezaId`, `slot`); después `video.md` (el guion y sus chequeos), `publicacion.md`, `enlaces.json` (los links con UTM), `transcripcion-render.json`, `publicacion-preview.txt` y los respaldos `publicacion-backup-*.json` | `planificar-semana-youtube`, `generar-yt-video`, `publicar-yt-video` y `aplicar-publicacion.js` |
+| `videos/<fecha>-<slug>/` | `brief.md` y `video.json` (`tipo: "video"`, `piezaId`, `slot`); después `video.md` (el guion y sus chequeos), la presentación (`YT-<slug>.html`, el deck, o `canvas-<slug>.js` y `CANVAS-<slug>.html`, el tablero), `publicacion.md`, `enlaces.json` (los links con UTM), `transcripcion-render.json`, `publicacion-preview.txt` y los respaldos `publicacion-backup-*.json` | `planificar-semana-youtube`, `generar-yt-video`, `armar-presentacion-yt`, `armar-presentacion-canvas`, `publicar-yt-video` y `aplicar-publicacion.js` |
 | `instagram/<fecha>-<slug>/` | `reel.md` y `reel.json` (`tipo: "reel"`, `piezaId`, `angulo`, `palabra`, `gancho`, `ganchos_descartados`…), y el render de la edición | `generar-ig-reel`, `editar-reel-low` |
 | `emails/<fecha>-<slug>/` | `email.md`, `email.json` (`tipo: "email"`, `modo`, `asunto`…), `email.html` | `escribir-email` |
 | `linkedin/<fecha>-<slug>/` | `post.md` y `post.json` (`tipo: "linkedin"`, `texto` idéntico a `post.md`) | `crear-post-linkedin` |
 | `guias/<fecha>-<slug>/` | `guia.md` y `guia.json` (`tipo: "guia"`) | `generar-yt-guia` |
 | `imagenes/<fecha>-<slug>/` | `<preset>-<slug>.png` y `imagen.json` (`tipo: "imagen"`, el prompt y las referencias) | `generar-imagen` |
+| `carruseles/<fecha>-<slug>/` | `carrusel.html`, `01.png` a `09.png` (2160x2700) y `carrusel.json` (`tipo: "carrusel"`, `palabra`, `destino`…) | `armar-carrusel` |
 
 Los campos completos de cada `.json` están en su capacidad, en la sección donde se guarda el
 borrador.

@@ -1,0 +1,409 @@
+/* =========================================================================
+   MOTOR DEL DECK — las slides de armar-presentacion-yt
+
+   LA MARCA NO VIVE ACÁ. Los colores (--deep, --accent, --cream...), sus
+   ternas (--accent-rgb, para rgba(var(--accent-rgb), .5)) y las familias
+   (--f-titles, --f-body, --f-emphasis, --f-mono) llegan en el bloque del
+   tema que va en el <head> del deck, armado desde brand/brand.json por
+   tools/theme/theme.py. Esta hoja usa esas variables y nunca escribe un
+   color ni una tipografía de la marca. Su :root solo trae lo que no es de
+   la marca: radios, tiempos, curvas y los filos calculados con los tokens.
+
+   MODELO FLUIDO. La slide ES la ventana: llena el viewport que le den, sea
+   cual sea su forma. No hay canvas fijo ni escalado por transform.
+
+   POR QUÉ (no cambiar esto sin leer): el deck se usa en dos escenas de OBS
+   a la vez. En la horizontal la ventana es ancha; en la vertical es angosta
+   y alta, con la cámara abajo. Un canvas fijo de 1920x1080 escalado deja
+   banda muerta o recorta en cuanto la ventana no es 16:9 exacto. Fluido +
+   clamp() entra bien en las dos con UN SOLO archivo y una sola ventana.
+
+   REGLAS DE AUTORÍA:
+   - Tipografía y espaciados en clamp(min, Nvw, max). Nunca px absolutos.
+   - Nada de sangrados al borde con medidas que asuman un ancho concreto.
+   - El contenido vive en una columna centrada con max-width. Eso es lo que
+     evita que se desparrame en pantalla ancha y que se apriete en angosta.
+   ========================================================================= */
+
+:root {
+  /* ---- Filos, calculados con los colores de la marca ---- */
+  --hairline:     rgba(var(--text-rgb), 0.10);
+  --hairline-ink: rgba(var(--ink-rgb), 0.16);
+  --accent-glow:  rgba(var(--accent-rgb), 0.14);
+
+  --radius:    clamp(14px, 1.4vw, 22px);
+  --radius-sm: clamp(10px, 1vw, 16px);
+
+  /* ---- Movimiento ---- */
+  --t-slide:  520ms;
+  --t-reveal: 460ms;
+  --t-scene:  1400ms;
+  --ease-slide:  cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-scene:  cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--deep);
+  font-family: var(--f-body), sans-serif;
+}
+
+/* =========================================================================
+   1. DECK — sin canvas fijo: cada slide ocupa la ventana entera
+   ========================================================================= */
+
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--deep); }
+.deck-stage    { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+.slide {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;
+  background: var(--deep); color: var(--text);
+  opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(0);
+  transition:
+    transform var(--t-slide) var(--ease-slide),
+    opacity   var(--t-slide) var(--ease-slide),
+    visibility 0s linear var(--t-slide);
+  will-change: transform, opacity;
+}
+.slide.active {
+  opacity: 1; visibility: visible; pointer-events: auto; z-index: 1;
+  transition:
+    transform var(--t-slide) var(--ease-slide),
+    opacity   var(--t-slide) var(--ease-slide),
+    visibility 0s;
+}
+.deck-stage[data-dir="next"] .slide:not(.active):not(.leaving) { transform: translateX(6%); }
+.deck-stage[data-dir="prev"] .slide:not(.active):not(.leaving) { transform: translateX(-6%); }
+.deck-stage[data-dir="next"] .slide.leaving { transform: translateX(-6%); opacity: 0; visibility: visible; }
+.deck-stage[data-dir="prev"] .slide.leaving { transform: translateX(6%);  opacity: 0; visibility: visible; }
+
+/* =========================================================================
+   2. SUPERFICIES
+   ========================================================================= */
+
+.surface-cream { background: var(--cream); color: var(--ink); }
+:is(.surface-cream, .pane-cream) .t-eyebrow  { color: var(--accent-deep); }
+:is(.surface-cream, .pane-cream) .t-body-soft { color: var(--ink-soft); }
+:is(.surface-cream, .pane-cream) .t-lead     { color: var(--ink-soft); }
+:is(.surface-cream, .pane-cream) .rule       { background: var(--accent-deep); }
+:is(.surface-cream, .pane-cream) .rule-full  { background: var(--hairline-ink); }
+:is(.surface-cream, .pane-cream) .card-flat  { border-color: var(--hairline-ink); }
+:is(.surface-cream, .pane-cream) .enfasis    { color: var(--accent-deep); }
+
+/* Partida: mitad y mitad. En ventana alta se apila (ver bloque 10). */
+.surface-split { display: grid; grid-template-columns: 1fr 1fr; width: 100%; height: 100%; }
+.surface-split > .pane-cream { background: var(--cream); color: var(--ink); }
+.surface-split > .pane-dark  { background: var(--deep);  color: var(--text); }
+.surface-split > .pane-cream,
+.surface-split > .pane-dark {
+  display: flex; flex-direction: column; justify-content: flex-start;
+  padding: 15vh clamp(2rem, 4.4vw, 4.4rem);
+  gap: clamp(0.7rem, 1.4vh, 1.4rem);
+  overflow: hidden;
+}
+/* LADO A LADO: los dos paneles ALINEAN ARRIBA (flex-start con padding
+   simétrico). Centrar cada panel por su cuenta los desalinea apenas los
+   contenidos miden distinto, y a 35px de diferencia ya se ve torcido.
+   APILADO (ventana alta): ahí sí centra cada uno, porque no hay con qué
+   alinear. Ver el bloque de max-aspect-ratio. */
+/* PADDING SIMÉTRICO, SIEMPRE. Con 13vh arriba y 6vh abajo el contenido se
+   centra dentro de una caja descentrada y queda arriba del centro real de la
+   slide. Se ve mal y es difícil de diagnosticar mirando. */
+/* COLUMNA CENTRADA DENTRO DEL PANEL. Sin esto el contenido arranca pegado al
+   borde izquierdo del panel y la slide partida rompe el centrado del resto
+   del deck, donde .slide-inner centra la columna con max-width + margin auto.
+   El panel tiene que hacer exactamente lo mismo. */
+.surface-split > .pane-cream > *,
+.surface-split > .pane-dark  > * {
+  width: 100%; max-width: 560px; margin-left: auto; margin-right: auto;
+}
+
+/* Atmósfera y textura: estáticas, solo sobre oscuro. */
+.slide:not(.surface-cream) .atmos {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -8%, rgba(var(--accent-rgb), 0.10) 0%, transparent 55%),
+    radial-gradient(100% 100% at 50% 118%, rgba(0, 0, 0, 0.55) 0%, transparent 62%);
+}
+.slide:not(.surface-cream) .grid-tex {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(var(--text-soft-rgb), 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--text-soft-rgb), 0.035) 1px, transparent 1px);
+  background-size: clamp(40px, 4vw, 72px) clamp(40px, 4vw, 72px);
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 42%, #000 30%, transparent 82%);
+          mask-image: radial-gradient(120% 90% at 50% 42%, #000 30%, transparent 82%);
+}
+
+/* =========================================================================
+   3. ESCALA TIPOGRÁFICA — clamp(mínimo legible, escala, tope)
+   El mínimo es lo que sostiene la lectura en la ventana vertical angosta.
+   El tope es lo que evita que se desparrame en pantalla ancha.
+   ========================================================================= */
+
+.t-display { font-family: var(--f-titles), sans-serif; font-weight: 900; font-size: clamp(2.6rem, 5vw, 5rem);    line-height: 1.02; letter-spacing: -0.02em; }
+.t-h1      { font-family: var(--f-titles), sans-serif; font-weight: 800; font-size: clamp(2rem, 3.6vw, 3.4rem);  line-height: 1.08; letter-spacing: -0.015em; }
+.t-h2      { font-family: var(--f-titles), sans-serif; font-weight: 800; font-size: clamp(1.45rem, 2.4vw, 2.2rem); line-height: 1.15; letter-spacing: -0.01em; }
+.t-h3      { font-family: var(--f-titles), sans-serif; font-weight: 700; font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.2; }
+.t-lead    { font-family: var(--f-body), sans-serif; font-weight: 400; font-size: clamp(1.15rem, 1.6vw, 1.5rem);  line-height: 1.4;  color: var(--cream); }
+.t-body    { font-family: var(--f-body), sans-serif; font-weight: 400; font-size: clamp(1.1rem, 1.4vw, 1.35rem); line-height: 1.45; }
+.t-caption { font-family: var(--f-body), sans-serif; font-weight: 500; font-size: clamp(0.9rem, 1.05vw, 1.05rem); line-height: 1.4; color: var(--text-soft); }
+.t-eyebrow { font-family: var(--f-titles), sans-serif; font-weight: 800; font-size: clamp(0.7rem, 0.82vw, 0.85rem); text-transform: uppercase; letter-spacing: 0.18em; color: var(--accent); }
+.t-mono    { font-family: var(--f-mono), monospace; font-weight: 500; font-size: clamp(0.95rem, 1.3vw, 1.25rem); line-height: 1.5; }
+
+/* ÉNFASIS — el movimiento tipográfico central. Dentro de un titular en la
+   familia de títulos, la frase que importa cambia a la itálica de énfasis,
+   en el color crema.
+   Uno por titular, nunca dos. El 1.06em compensa que la serif lee
+   ópticamente más chica al mismo cuerpo. */
+.enfasis { font-family: var(--f-emphasis), serif; font-style: italic; font-weight: 400; font-size: 1.06em; letter-spacing: 0; color: var(--cream); }
+
+.t-body-soft { color: var(--text-soft); }
+.c-accent { color: var(--accent); }
+.c-cream, .c-arena { color: var(--cream); }
+.c-danger { color: var(--danger); }
+.c-ink    { color: var(--ink); }
+
+/* Cifras: siempre la familia de títulos a 900, tabulares, en el acento. */
+.figure      { font-family: var(--f-titles), sans-serif; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; color: var(--accent); line-height: 0.88; }
+.figure-md   { font-size: clamp(2.2rem, 4vw, 4rem); }
+.figure-lg   { font-size: clamp(3.5rem, 8vw, 8rem); }
+.figure-xl   { font-size: clamp(4.5rem, 12vw, 12rem); }
+.figure-hero { font-size: clamp(5.5rem, 15vw, 15rem); }
+
+/* Una palabra sola, gigante. Envuelve si no entra: nunca se corta. */
+.tipo-corte { font-family: var(--f-titles), sans-serif; font-weight: 900; font-size: clamp(3rem, 9vw, 9rem); line-height: 0.9; letter-spacing: -0.04em; }
+
+/* La puntuación atómica del sistema. */
+.rule      { width: clamp(38px, 3.4vw, 64px); height: 3px; background: var(--accent); border-radius: 2px; flex-shrink: 0; }
+.rule-full { width: 100%; height: 1px; background: var(--hairline); }
+
+/* =========================================================================
+   4. COLUMNA CENTRAL — lo que hace que entre en las dos ventanas
+   ========================================================================= */
+
+.slide-inner {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 1240px; margin: 0 auto; height: 100%;
+  padding: 5vh clamp(1.8rem, 5vw, 4.5rem);
+  display: flex; flex-direction: column; justify-content: center;
+  gap: clamp(0.9rem, 2vh, 2rem);
+}
+.slide-inner.center { align-items: center; text-align: center; }
+.slide-inner.tight  { gap: clamp(0.6rem, 1.2vh, 1.2rem); }
+.slide-head { display: flex; flex-direction: column; gap: clamp(0.5rem, 1vh, 1rem); }
+
+/* Rejillas. En ventana alta se apilan (bloque 10). */
+.cols-2  { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 2vw, 2rem); align-items: stretch; }
+.cols-60 { display: grid; grid-template-columns: 1.5fr 1fr; gap: clamp(1.4rem, 3vw, 3.4rem); align-items: center; }
+.cols-40 { display: grid; grid-template-columns: 1fr 1.5fr; gap: clamp(1.4rem, 3vw, 3.4rem); align-items: center; }
+
+/* Separación por filo en vez de por card: es lo que hace que una
+   comparación lea editorial y no como dos botones gigantes. */
+.cols-hairline { display: grid; grid-template-columns: 1fr 1px 1fr; gap: clamp(1.2rem, 3vw, 3rem); align-items: start; }
+.cols-hairline > .filo { background: var(--hairline); align-self: stretch; }
+:is(.surface-cream, .pane-cream) .cols-hairline > .filo { background: var(--hairline-ink); }
+.bloque { display: flex; flex-direction: column; gap: clamp(0.6rem, 1.2vh, 1.2rem); }
+
+/* Marca de agua: se siente, no se lee. */
+.marca-agua {
+  position: absolute; z-index: 0; pointer-events: none; user-select: none;
+  font-family: var(--f-titles), sans-serif; font-weight: 900;
+  font-size: 26vw; line-height: 0.8; letter-spacing: -0.06em; white-space: nowrap;
+  color: var(--text); opacity: 0.045; right: -3vw; bottom: -3vh;
+}
+.marca-agua.izq { left: -3vw; right: auto; }
+:is(.surface-cream, .pane-cream) .marca-agua { color: var(--ink); opacity: 0.06; }
+
+.marca-logo {
+  position: absolute; z-index: 0; pointer-events: none; user-select: none;
+  width: clamp(260px, 42vw, 760px); height: auto; opacity: 0.055;
+  right: -6vw; bottom: -8vh;
+}
+.marca-logo.izq { left: -6vw; right: auto; }
+:is(.surface-cream, .pane-cream) .marca-logo { opacity: 0.09; }
+
+/* =========================================================================
+   5. CARDS — con moderación. El rectángulo redondeado con gradiente es el
+   componente más genérico que existe. Antes de una card, probá .cols-hairline
+   o .tabla-def con aire.
+   ========================================================================= */
+
+.card { border-radius: var(--radius); padding: clamp(1.2rem, 2.4vw, 2.4rem); display: flex; flex-direction: column; gap: clamp(0.6rem, 1.2vh, 1.2rem); }
+.card-bright {
+  background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.14) 0%, rgba(var(--accent-dim-rgb), 0.22) 100%);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  box-shadow: 0 2vh 5vh -3vh rgba(var(--accent-rgb), 0.35), inset 0 1px 0 rgba(var(--text-rgb), 0.06);
+}
+.card-neutral {
+  background: linear-gradient(160deg, rgba(var(--text-rgb), 0.055) 0%, rgba(var(--text-rgb), 0.02) 100%);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 2vh 5vh -3.5vh rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(var(--text-rgb), 0.04);
+}
+.card-danger {
+  background: linear-gradient(160deg, rgba(var(--danger-rgb), 0.10) 0%, rgba(var(--danger-rgb), 0.04) 100%);
+  border: 1px solid rgba(var(--danger-rgb), 0.35);
+}
+.card-flat { background: none; border: 1px solid var(--hairline); box-shadow: none; }
+
+/* =========================================================================
+   6. ÍCONOS (trazo) Y LOGOS (relleno, a color)
+   ========================================================================= */
+
+.icon { width: clamp(30px, 3.2vw, 60px); height: clamp(30px, 3.2vw, 60px); flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon-lg { width: clamp(46px, 5vw, 92px); height: clamp(46px, 5vw, 92px); stroke-width: 1.5; }
+.icon-sm { width: clamp(24px, 2.3vw, 42px); height: clamp(24px, 2.3vw, 42px); stroke-width: 2; }
+.icon-accent { color: var(--accent); }
+.icon-danger { color: var(--danger); }
+
+/* Los colores de marca vienen DENTRO del SVG: nada de currentColor acá. */
+.logo    { width: clamp(28px, 2.9vw, 54px); height: clamp(28px, 2.9vw, 54px); flex-shrink: 0; }
+.logo-lg { width: clamp(46px, 4.6vw, 86px); height: clamp(46px, 4.6vw, 86px); }
+.logo-sm { width: clamp(22px, 2.1vw, 38px); height: clamp(22px, 2.1vw, 38px); }
+.logo-xl { width: clamp(80px, 8.4vw, 160px); height: clamp(80px, 8.4vw, 160px); }
+
+.logo-chip { display: inline-flex; align-items: center; gap: clamp(0.5rem, 0.9vw, 1rem); padding: clamp(0.5rem, 0.9vw, 1rem) clamp(0.9rem, 1.7vw, 1.9rem); border-radius: 999px; background: rgba(var(--text-rgb), 0.05); border: 1px solid var(--hairline); }
+:is(.surface-cream, .pane-cream) .logo-chip { background: rgba(var(--ink-rgb), 0.04); border-color: var(--hairline-ink); }
+.logo-row { display: flex; align-items: center; gap: clamp(0.8rem, 1.5vw, 1.6rem); flex-wrap: wrap; }
+
+/* =========================================================================
+   7. UI SIMULADA — interfaces reconstruidas, no capturadas
+   ========================================================================= */
+
+.ui-ventana, .ui-chat {
+  border-radius: var(--radius); overflow: hidden;
+  background: var(--deep-shade); border: 1px solid var(--hairline);
+  box-shadow: 0 4vh 9vh -5vh rgba(0, 0, 0, 0.95);
+  display: flex; flex-direction: column; min-height: 0;
+}
+.ui-barra { display: flex; align-items: center; gap: clamp(0.6rem, 1.1vw, 1.1rem); padding: clamp(0.6rem, 1.1vw, 1.2rem) clamp(0.8rem, 1.5vw, 1.6rem); border-bottom: 1px solid var(--hairline); background: rgba(var(--text-rgb), 0.022); }
+.ui-semaforo { display: flex; gap: clamp(4px, 0.5vw, 9px); flex-shrink: 0; }
+.ui-semaforo i { width: clamp(7px, 0.75vw, 13px); height: clamp(7px, 0.75vw, 13px); border-radius: 50%; background: var(--text-subtle); opacity: 0.4; }
+.ui-titulo { font-family: var(--f-mono), monospace; font-size: clamp(0.75rem, 1.05vw, 1.05rem); color: var(--text-soft); letter-spacing: 0.06em; }
+.ui-marca { margin-left: auto; width: clamp(16px, 1.5vw, 28px); height: clamp(16px, 1.5vw, 28px); opacity: 0.9; flex-shrink: 0; }
+.ui-cuerpo { padding: clamp(1rem, 2vw, 2.2rem) clamp(1.1rem, 2.2vw, 2.4rem); display: flex; flex-direction: column; gap: clamp(0.7rem, 1.3vh, 1.3rem); }
+
+/* Tabla de definiciones: clave mono + filo. El reemplazo por defecto
+   de cualquier lista de cards. */
+.tabla-def { display: flex; flex-direction: column; }
+.tabla-def .fila { display: grid; grid-template-columns: minmax(120px, 0.42fr) 1fr; gap: clamp(0.8rem, 2vw, 2.2rem); padding: clamp(0.6rem, 1.3vh, 1.4rem) 0; border-bottom: 1px solid var(--hairline); align-items: baseline; }
+.tabla-def .fila:last-child { border-bottom: none; }
+.tabla-def .clave { font-family: var(--f-mono), monospace; font-size: clamp(0.85rem, 1.15vw, 1.15rem); color: var(--cream); letter-spacing: 0.02em; }
+.tabla-def .valor { font-family: var(--f-body), sans-serif; font-size: clamp(1rem, 1.32vw, 1.3rem); line-height: 1.4; color: var(--text); }
+:is(.surface-cream, .pane-cream) .tabla-def .fila  { border-color: var(--hairline-ink); }
+:is(.surface-cream, .pane-cream) .tabla-def .clave { color: var(--accent-deep); }
+:is(.surface-cream, .pane-cream) .tabla-def .valor { color: var(--ink); }
+
+/* Conversación simulada. El escalonado de 700ms ES el contenido cuando la
+   slide habla de "responde en mensajes cortos con espera entre uno y otro". */
+.chat-head { display: flex; align-items: center; gap: clamp(0.6rem, 1.1vw, 1.1rem); padding: clamp(0.6rem, 1.1vw, 1.2rem) clamp(0.8rem, 1.5vw, 1.6rem); border-bottom: 1px solid var(--hairline); }
+.chat-avatar { width: clamp(30px, 3vw, 50px); height: clamp(30px, 3vw, 50px); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--text-rgb), 0.06); flex-shrink: 0; overflow: hidden; }
+/* El avatar fuerza el tamaño de lo que sea que le metan adentro: un <svg>
+   sin ancho propio se estira, y un <img> con un PNG pegado en base64 se
+   renderiza a su tamaño nativo y tapa media slide. Por eso el selector es
+   `> *` y no `> svg`. */
+.chat-avatar > * { width: 62%; height: 62%; object-fit: contain; flex-shrink: 0; }
+.chat-nombre { font-family: var(--f-titles), sans-serif; font-weight: 700; font-size: clamp(0.9rem, 1.25vw, 1.25rem); color: var(--text); }
+.chat-sub    { font-family: var(--f-body), sans-serif; font-size: clamp(0.7rem, 0.95vw, 0.95rem); color: var(--text-subtle); }
+.chat-cuerpo { padding: clamp(0.7rem, 1.4vw, 1.5rem) clamp(0.7rem, 1.3vw, 1.4rem); display: flex; flex-direction: column; gap: clamp(0.4rem, 0.9vh, 0.9rem); flex: 1; }
+
+.msg { max-width: 88%; padding: clamp(0.5rem, 1vw, 1.1rem) clamp(0.7rem, 1.3vw, 1.4rem); border-radius: clamp(10px, 1vw, 18px); font-family: var(--f-body), sans-serif; font-size: clamp(0.9rem, 1.2vw, 1.2rem); line-height: 1.42; opacity: 0; transform: translateY(14px); }
+.msg.entra { background: rgba(var(--text-rgb), 0.07); border-bottom-left-radius: 5px;  align-self: flex-start; color: var(--text); }
+.msg.sale  { background: rgba(var(--accent-rgb), 0.16); border: 1px solid rgba(var(--accent-rgb), 0.32); border-bottom-right-radius: 5px; align-self: flex-end; color: var(--text); }
+.msg.crudo { background: rgba(var(--danger-rgb), 0.08); border: 1px solid rgba(var(--danger-rgb), 0.25); align-self: flex-start; font-size: clamp(0.8rem, 1.05vw, 1.05rem); max-width: 100%; }
+.msg .hora { display: block; font-family: var(--f-mono), monospace; font-size: clamp(0.6rem, 0.75vw, 0.78rem); color: var(--text-subtle); margin-top: 0.4em; text-align: right; }
+.playing .msg { animation: msgIn 380ms var(--ease-reveal) forwards; animation-delay: calc(var(--m, 0) * 700ms + 500ms); }
+@keyframes msgIn { to { opacity: 1; transform: translateY(0); } }
+
+.msg-typing { display: inline-flex; gap: clamp(4px, 0.45vw, 8px); align-items: center; align-self: flex-start; padding: clamp(0.6rem, 1vw, 1.1rem) clamp(0.8rem, 1.3vw, 1.4rem); border-radius: clamp(10px, 1vw, 18px); background: rgba(var(--text-rgb), 0.07); opacity: 0; transform: translateY(14px); }
+.msg-typing i { width: clamp(5px, 0.55vw, 10px); height: clamp(5px, 0.55vw, 10px); border-radius: 50%; background: var(--text-soft); }
+.playing .msg-typing { animation: msgIn 380ms var(--ease-reveal) forwards; animation-delay: calc(var(--m, 0) * 700ms + 500ms); }
+.playing .msg-typing i { animation: typing 1.3s infinite ease-in-out; }
+.playing .msg-typing i:nth-child(2) { animation-delay: 0.16s; }
+.playing .msg-typing i:nth-child(3) { animation-delay: 0.32s; }
+@keyframes typing { 0%, 60%, 100% { opacity: 0.25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-5px); } }
+
+/* =========================================================================
+   8. CHROME
+   ========================================================================= */
+
+#progress-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 3px; background: rgba(var(--accent-rgb), 0.15); z-index: 100; }
+#progress { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-deep)); transition: width var(--t-slide) var(--ease-slide); }
+#counter  { position: fixed; bottom: 14px; right: 18px; font-family: var(--f-mono), monospace; font-size: 11px; color: var(--text-subtle); z-index: 99; }
+#hint     { position: fixed; bottom: 14px; left: 18px;  font-family: var(--f-body), sans-serif; font-size: 10px; color: rgba(var(--text-subtle-rgb), 0.5); z-index: 99; }
+
+.chip { position: absolute; top: 3.4vh; left: clamp(1.8rem, 5vw, 4.5rem); z-index: 10; display: inline-flex; align-items: center; gap: 0.5em; padding: 0.45em 1.1em; border-radius: 10px; font-family: var(--f-titles), sans-serif; font-size: clamp(0.65rem, 0.8vw, 0.82rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; background: rgba(var(--accent-dim-rgb), 0.35); color: var(--accent); border: 1px solid rgba(var(--accent-rgb), 0.5); }
+
+/* Chapa de ubicación: bloque del video, no número de slide. */
+.chapa { position: absolute; top: 3.2vh; left: 0; right: 0; z-index: 10; text-align: center; }
+.chapa-dot  { width: clamp(7px, 0.7vw, 12px); height: clamp(7px, 0.7vw, 12px); border-radius: 50%; background: var(--cream); margin: 0 auto clamp(0.5rem, 1.1vh, 1.1rem); }
+.chapa-pill { display: inline-flex; align-items: center; gap: 0.7em; padding: 0.4em 1.3em; border-radius: 999px; border: 1px solid var(--hairline); font-family: var(--f-mono), monospace; font-size: clamp(0.62rem, 0.8vw, 0.82rem); letter-spacing: 0.16em; color: var(--text-soft); text-transform: uppercase; }
+.chapa-pill b { color: var(--cream); font-weight: 500; }
+:is(.surface-cream, .pane-cream) .chapa-dot  { background: var(--accent-deep); }
+:is(.surface-cream, .pane-cream) .chapa-pill { border-color: var(--hairline-ink); color: var(--ink-soft); }
+:is(.surface-cream, .pane-cream) .chapa-pill b { color: var(--accent-deep); }
+
+.split-badge-wrap { position: absolute; top: 3.2vh; left: 0; right: 0; z-index: 12; display: flex; justify-content: center; pointer-events: none; }
+.split-badge { display: inline-flex; align-items: center; gap: 0.7em; padding: 0.5em 1.3em; border-radius: 999px; background: var(--deep); border: 1px solid rgba(var(--accent-rgb), 0.5); box-shadow: 0 2vh 6vh -3vh rgba(0, 0, 0, 0.85); color: var(--text); }
+
+/* =========================================================================
+   9. REVEAL — la cascada de entrada. Una pasada y queda quieto.
+   ========================================================================= */
+
+.reveal { opacity: 0; transform: translateY(18px); }
+.slide.playing .reveal { animation: revealUp var(--t-reveal) var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
+@keyframes revealUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+
+.reveal-left  { opacity: 0; transform: translateX(-30px); }
+.reveal-right { opacity: 0; transform: translateX(30px); }
+.reveal-scale { opacity: 0; transform: scale(0.94); }
+.reveal-blur  { opacity: 0; filter: blur(12px); }
+.slide.playing .reveal-left,
+.slide.playing .reveal-right { animation: revealX var(--t-reveal) var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
+.slide.playing .reveal-scale { animation: revealScale var(--t-reveal) var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
+.slide.playing .reveal-blur  { animation: revealBlur 700ms var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
+@keyframes revealX     { to { opacity: 1; transform: translateX(0); } }
+@keyframes revealScale { to { opacity: 1; transform: scale(1); } }
+@keyframes revealBlur  { to { opacity: 1; filter: blur(0); } }
+
+/* =========================================================================
+   10. VENTANA ALTA — la escena vertical de OBS
+
+   Cuando la ventana es más alta que ancha, lo que en horizontal va al lado
+   pasa a ir abajo. No es una versión distinta del deck: es el mismo HTML
+   acomodándose. Por eso alcanza con una sola ventana para las dos escenas.
+   ========================================================================= */
+
+/* 5/4 y no 1/1: la region de la escena vertical es ~1080x960, o sea
+   apenas MAS ANCHA que alta. Con el corte en 1/1 nunca se apilaba. */
+@media (max-aspect-ratio: 5/4) {
+  .cols-2, .cols-60, .cols-40 { grid-template-columns: 1fr; }
+  .cols-hairline { grid-template-columns: 1fr; }
+  .cols-hairline > .filo { height: 1px; width: 100%; align-self: auto; }
+  .surface-split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  /* apilados, cada panel mide media pantalla: el padding-top de 15vh no va */
+  .surface-split > .pane-cream,
+  .surface-split > .pane-dark { justify-content: center; padding: 4vh clamp(1.4rem, 6vw, 3rem); }
+  .slide-inner { padding: 4vh clamp(1.4rem, 6vw, 3rem); }
+  .marca-agua { font-size: 46vw; }
+  .marca-logo { width: 86vw; }
+  .tabla-def .fila { grid-template-columns: 1fr; gap: 0.25rem; }
+}
+
+/* =========================================================================
+   11. MOVIMIENTO REDUCIDO
+   ========================================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important; animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important; transition-duration: 1ms !important;
+  }
+  #progress { transition: none !important; }
+  .slide, .slide.active, .slide.leaving { transition: opacity 1ms !important; transform: none !important; }
+  .deck-stage[data-dir] .slide, .deck-stage[data-dir] .slide.leaving { transform: none !important; }
+  .reveal, .reveal-left, .reveal-right, .reveal-scale, .reveal-blur { opacity: 1 !important; transform: none !important; filter: none !important; animation: none !important; }
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Video inserts baked into a reel's framed clip: a stretch of another recording shown as a card
-over the reel, for the recipe of a body (issue #98).
+over the reel, for the recipe of a body.
 
 mg_reel.py has no overlay for an external video, so lote 1 and lote 2 each baked their own with a
 hand-written insertos.py, before the graphics were built. This is lote 2's, the one

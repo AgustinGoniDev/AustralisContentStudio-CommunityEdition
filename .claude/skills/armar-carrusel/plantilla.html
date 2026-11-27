@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Carrusel · {{TITULO}}</title>
+<!--
+  Molde del carrusel de Instagram. Nueve láminas de 1080x1350 (4:5). Lo exporta
+  a PNG exportar.py, en esta misma carpeta.
+
+  Marca: ningún valor de marca vive acá. exportar.py la aplica desde
+  brand/brand.json en cada corrida: el bloque del tema (tipografías y colores
+  como variables CSS) entre las marcas de abajo, el isotipo en img#isotipo y el
+  nombre de la marca en cada span.firma-nombre. Sin isotipo ni nombre, la firma
+  no se muestra.
+
+  Contenido: todo marcador entre llaves dobles se completa o se borra. Si queda
+  alguno, exportar.py no genera nada (código 2).
+  bloque:X marca una pieza opcional. Sin contenido se borra entera, desde el
+  comentario de apertura hasta el de cierre. Nunca se rellena.
+  Las variantes de desarrollo (cifra, contraste, pasos, fichas, texto) se
+  eligen por lo que dice cada lámina: se reemplaza una por otra, no se apilan.
+
+  Íconos y logos: se pegan en el sprite de abajo solo los <symbol> que se usan,
+  copiados de brand/assets/iconos.svg (i-*) y brand/assets/logos.svg (l-*).
+-->
+<!-- brand-theme:start -->
+<!-- brand-theme:end -->
+<style>
+  /* Los nombres que usa este molde, sobre las variables del tema. */
+  :root {
+    --fondo:      var(--deep);
+    --crema:      var(--cream);
+    --acento:     var(--accent);
+    --peligro:    var(--danger);
+    --secundario: var(--text-subtle);
+    --texto:      var(--text);
+    --filete:     rgba(var(--text-rgb), 0.10);
+    --f-titulos: var(--f-titles), 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --f-cuerpo:  var(--f-body), 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --f-enfasis: var(--f-emphasis), Georgia, 'Times New Roman', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--deep-shade); display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 28px; }
+
+  /* Una lámina = un PNG. Tamaño fijo: exportar.py saca cada .lamina a 2x. */
+  .lamina {
+    width: 1080px; height: 1350px; position: relative; overflow: hidden; flex-shrink: 0;
+    background: var(--fondo); color: var(--texto);
+    font-family: var(--f-cuerpo);
+    display: flex; flex-direction: column;
+  }
+  /* Atmósfera: un brillo de acento en una esquina y el isotipo de marca de agua. */
+  .lamina::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 88% 8%, color-mix(in srgb, var(--acento) 16%, transparent) 0%, transparent 46%);
+  }
+  .agua { position: absolute; width: 760px; right: -170px; bottom: -150px; opacity: 0.05; pointer-events: none; }
+
+  /* Encabezado: en todas las láminas. */
+  .cabeza { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 64px 88px 0; flex-shrink: 0; }
+  .firma { display: flex; align-items: center; gap: 18px; font-family: var(--f-titulos); font-weight: 800; font-size: 30px; color: var(--crema); letter-spacing: -0.01em; }
+  .firma img { width: 58px; height: 58px; object-fit: contain; }
+  .n { margin-left: auto; font-family: var(--f-titulos); font-weight: 700; font-size: 26px; color: var(--secundario); letter-spacing: 0.06em; }
+
+  .cuerpo { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 88px 120px; }
+
+  /* Tipografía: la jerarquía de motor.css llevada a un lienzo fijo. */
+  .ceja { font-family: var(--f-titulos); font-weight: 800; font-size: 28px; text-transform: uppercase; letter-spacing: 0.18em; color: var(--acento); margin-bottom: 40px; }
+  .raya { width: 72px; height: 4px; border-radius: 2px; background: var(--acento); margin-bottom: 40px; }
+  .portada-titulo { font-family: var(--f-titulos); font-weight: 900; font-size: 102px; line-height: 1.02; letter-spacing: -0.025em; }
+  .titulo { font-family: var(--f-titulos); font-weight: 800; font-size: 70px; line-height: 1.1; letter-spacing: -0.015em; }
+  .titulo.chico { font-size: 58px; }
+  .texto { font-family: var(--f-cuerpo); font-weight: 400; font-size: 40px; line-height: 1.42; color: var(--crema); margin-top: 40px; }
+  .texto.suave { color: var(--secundario); }
+  /* Énfasis: la frase que importa pasa a serif itálica crema. Uno por lámina. */
+  .enfasis { font-family: var(--f-enfasis); font-style: italic; font-weight: 400; font-size: 1.08em; letter-spacing: 0; color: var(--crema); }
+  /* Acento: 1 a 3 palabras clave por lámina (la herramienta, el número). Nunca una frase entera. */
+  .acento { color: var(--acento); }
+
+  /* Cifra ancla: el dato real, grande. Una por lámina como máximo. */
+  .cifra { margin-top: 56px; display: flex; align-items: baseline; gap: 28px; }
+  .cifra b { font-family: var(--f-titulos); font-weight: 900; font-size: 168px; line-height: 0.9; letter-spacing: -0.04em; color: var(--acento); font-variant-numeric: tabular-nums; }
+  .cifra span { font-family: var(--f-cuerpo); font-size: 36px; line-height: 1.3; color: var(--crema); max-width: 440px; }
+
+  /* Contraste: lo que se cree contra lo que pasa. */
+  .contraste { margin-top: 48px; display: flex; flex-direction: column; gap: 28px; }
+  .contraste > div { display: flex; gap: 28px; align-items: flex-start; padding: 36px 40px; border-radius: 22px; font-family: var(--f-titulos); font-weight: 700; font-size: 44px; line-height: 1.22; }
+  .contraste .mal  { background: color-mix(in srgb, var(--peligro) 9%, transparent); border: 1px solid color-mix(in srgb, var(--peligro) 38%, transparent); color: var(--crema); }
+  .contraste .bien { background: color-mix(in srgb, var(--acento) 12%, transparent); border: 1px solid color-mix(in srgb, var(--acento) 45%, transparent); }
+  .contraste .signo { font-weight: 900; flex-shrink: 0; width: 44px; text-align: center; }
+  .contraste .mal .signo { color: var(--peligro); }
+  .contraste .bien .signo { color: var(--acento); }
+
+  /* Pasos numerados. */
+  .pasos { margin-top: 48px; list-style: none; display: flex; flex-direction: column; gap: 30px; counter-reset: paso; }
+  .pasos li { counter-increment: paso; display: flex; gap: 30px; align-items: baseline; font-family: var(--f-titulos); font-weight: 700; font-size: 46px; line-height: 1.2; }
+  .pasos li::before { content: counter(paso, decimal-leading-zero); font-weight: 900; font-size: 40px; color: var(--acento); flex-shrink: 0; min-width: 64px; }
+
+  /* Fichas: un dato por ficha, sin párrafos. */
+  .fichas { margin-top: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .ficha { background: linear-gradient(160deg, rgba(var(--text-rgb), 0.06) 0%, rgba(var(--text-rgb), 0.02) 100%); border: 1px solid var(--filete); border-radius: 22px; padding: 36px; display: flex; flex-direction: column; gap: 14px; }
+  .ficha .icono { width: 56px; height: 56px; color: var(--acento); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .ficha b { font-family: var(--f-titulos); font-weight: 800; font-size: 38px; line-height: 1.15; }
+  .ficha span { font-size: 30px; line-height: 1.35; color: var(--crema); }
+
+  /* Logo de la herramienta del tema (de brand/assets/logos.svg). Opcional, en la portada. */
+  .logo-tema { width: 132px; height: 132px; margin-bottom: 48px; }
+
+  /* Miniatura real del video destino: un archivo al lado del HTML (miniatura.jpg). */
+  .miniatura { margin-top: 52px; position: relative; border-radius: 22px; overflow: hidden; border: 1px solid var(--filete); aspect-ratio: 16 / 9; }
+  .miniatura img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .miniatura .play { position: absolute; left: 50%; top: 50%; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; background: var(--acento); display: flex; align-items: center; justify-content: center; }
+  .miniatura .play::after { content: ""; border-left: 44px solid var(--fondo); border-top: 28px solid transparent; border-bottom: 28px solid transparent; margin-left: 10px; }
+
+  /* Seguí: empuja al swipe en la portada y en la lámina que deja la pregunta abierta. */
+  .seguir { position: absolute; z-index: 1; right: 88px; bottom: 64px; font-family: var(--f-titulos); font-weight: 800; font-size: 30px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--acento); }
+
+  /* CTA: una sola acción, centrada. */
+  .cierre { text-align: center; align-items: center; }
+  .cierre .titulo { font-size: 76px; }
+  .palabra { display: inline-block; margin-top: 48px; padding: 22px 54px; border-radius: 18px; background: var(--acento); color: var(--fondo); font-family: var(--f-titulos); font-weight: 900; font-size: 64px; letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+
+<!-- Sprite: solo los <symbol> que se usan. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+</defs></svg>
+
+<!-- El isotipo se carga una vez y se copia a cada lámina (ver el script del final). Lo escribe exportar.py. -->
+<img id="isotipo" src="" alt="" style="display:none">
+
+<!-- ===== 1 · PORTADA: el gancho. Anclado en algo real (herramienta, caso, noticia). Nunca promesa de plata. ===== -->
+<section class="lamina">
+  <img class="agua isotipo" alt="">
+  <header class="cabeza"><div class="firma"><img class="isotipo" alt=""><span class="firma-nombre"></span></div><div class="n"></div></header>
+  <div class="cuerpo">
+    <!-- bloque:logo-tema -->
+    <svg class="logo-tema"><use href="#{{ID_LOGO}}"/></svg>
+    <!-- /bloque:logo-tema -->
+    <div class="ceja">{{CEJA_PORTADA}}</div>
+    <h1 class="portada-titulo">{{GANCHO}} <span class="enfasis">{{ENFASIS}}</span></h1>
+    <p class="texto">{{BAJADA_PORTADA}}</p>
+  </div>
+  <div class="seguir">Deslizá &rarr;</div>
+</section>
+
+<!-- ===== 2 · DESARROLLO con cifra ancla. El número es real y tiene fuente. ===== -->
+<section class="lamina">
+  <img class="agua isotipo" alt="">
+  <header class="cabeza"><div class="firma"><img class="isotipo" alt=""><span class="firma-nombre"></span></div><div class="n"></div></header>
+  <div class="cuerpo">
+    <div class="ceja">{{CEJA}}</div>
+    <h2 class="titulo">{{IDEA}} <span class="acento">{{CLAVE}}</span></h2>
+    <div class="cifra"><b>{{CIFRA}}</b><span>{{QUE_MIDE_LA_CIFRA}}</span></div>
+  </div>
+</section>
+
+<!-- ===== 3 · DESARROLLO en contraste: lo que se cree contra lo que pasa. ===== -->
+<section class="lamina">
+  <img class="agua isotipo" alt="">
+  <header class="cabeza"><div class="firma"><img class="isotipo" alt=""><span class="firma-nombre"></span></div><div class="n"></div></header>
+  <div class="cuerpo">
+    <div class="ceja">{{CEJA}}</div>
+    <h2 class="titulo chico">{{IDEA}}</h2>
+    <div class="contraste">
+      <div class="mal"><span class="signo">&#10007;</span><span>{{LO_QUE_SE_CREE}}</span></div>
+      <div class="bien"><span class="signo">&#10003;</span><span>{{LO_QUE_PASA}}</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 4 · DESARROLLO en pasos. Tres o cuatro, cortos. ===== -->
+<section class="lamina">
+  <img class="agua isotipo" alt="">
+  <header class="cabeza"><div class="firma"><img class="isotipo" alt=""><span class="firma-nombre"></span></div><div class="n"></div></header>
+  <div class="cuerpo">
+    <div class="ceja">{{CEJA}}</div>
+    <h2 class="titulo chico">{{IDEA}}</h2>
+    <ol class="pasos">
+      <li>{{PASO}}</li>
+      <li>{{PASO}}</li>
+      <li>{{PASO}}</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===== 5 · DESARROLLO en texto: una idea y una línea de apoyo. ===== -->
+<section class="lamina">
+  <img class="agua isotipo" alt="">
+  <header class="cabeza"><div class="firma"><img class="isotipo" alt=""><span class="firma-nombre"></span></div><div class="n"></div></header>
+  <div class="cuerpo">
+    <div class="raya"></div>
+    <h2 class="titulo">{{IDEA}} <span class="enfasis">{{ENFASIS}}</span></h2>
+    <p class="texto">{{APOYO}}</p>
+  </div>
+</section>
+
+<!-- ===== 6 · DESARROLLO en fichas: dos a cuatro datos sin párrafo. ===== -->
+<section class="lamina">
+  <img class="agua isotipo" alt="">
+  <header class="cabeza"><div class="firma"><img class="isotipo" alt=""><span class="firma-nombre"></span></div><div class="n"></div></header>
+  <div class="cuerpo">
+    <div class="ceja">{{CEJA}}</div>
+    <h2 class="titulo chico">{{IDEA}}</h2>
+    <div class="fichas">
+      <div class="ficha"><svg class="icono"><use href="#{{ID_ICONO}}"/></svg><b>{{FICHA_TITULO}}</b><span>{{FICHA_DETALLE}}</span></div>
+      <div class="ficha"><svg class="icono"><use href="#{{ID_ICONO}}"/></svg><b>{{FICHA_TITULO}}</b><span>{{FICHA_DETALLE}}</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 7 · LA PREGUNTA ABIERTA: plantea lo que el destino resuelve, sin resolverlo. ===== -->
+<section class="lamina">
+  <img class="agua isotipo" alt="">
+  <header class="cabeza"><div class="firma"><img class="isotipo" alt=""><span class="firma-nombre"></span></div><div class="n"></div></header>
+  <div class="cuerpo">
+    <div class="ceja">{{CEJA}}</div>
+    <h2 class="titulo">{{PREGUNTA_SIN_RESOLVER}} <span class="enfasis">{{ENFASIS}}</span></h2>
+    <p class="texto suave">{{TENSION}}</p>
+  </div>
+  <div class="seguir">Seguí &rarr;</div>
+</section>
+
+<!-- ===== 8 · PREVIEW DEL DESTINO: qué es y qué resuelve, antes de pedir nada. ===== -->
+<section class="lamina">
+  <img class="agua isotipo" alt="">
+  <header class="cabeza"><div class="firma"><img class="isotipo" alt=""><span class="firma-nombre"></span></div><div class="n"></div></header>
+  <div class="cuerpo">
+    <div class="ceja">{{CEJA_PREVIEW}}</div>
+    <h2 class="titulo chico">{{QUE_ES_EL_DESTINO}} <span class="acento">{{CLAVE}}</span></h2>
+    <!-- bloque:miniatura -->
+    <div class="miniatura"><img src="{{MINIATURA}}" alt=""><div class="play"></div></div>
+    <!-- /bloque:miniatura -->
+    <p class="texto">{{QUE_SE_RESUELVE_AHI}}</p>
+  </div>
+</section>
+
+<!-- ===== 9 · CTA: una sola acción, comentar la palabra. Sin desarrollo.
+     La palabra es la misma del pie del post y la de la respuesta automática que manda el recurso. ===== -->
+<section class="lamina">
+  <img class="agua isotipo" alt="">
+  <header class="cabeza"><div class="firma"><img class="isotipo" alt=""><span class="firma-nombre"></span></div><div class="n"></div></header>
+  <div class="cuerpo cierre">
+    <h2 class="titulo">Comentá</h2>
+    <div class="palabra">{{PALABRA}}</div>
+    <p class="texto">y te mando {{EL_RECURSO}} por mensaje directo.</p>
+  </div>
+</section>
+
+<script>
+/* Copia el isotipo a cada lámina y numera "n / total". Sin isotipo, los <img> se quitan; una firma
+   sin isotipo y sin nombre se quita entera. */
+(function () {
+  var origen = document.getElementById('isotipo');
+  var src = origen ? origen.getAttribute('src') || '' : '';
+  document.querySelectorAll('img.isotipo').forEach(function (el) {
+    if (src.indexOf('data:') === 0) { el.src = src; } else { el.remove(); }
+  });
+  document.querySelectorAll('.firma').forEach(function (firma) {
+    if (!firma.querySelector('img') && !firma.textContent.trim()) { firma.remove(); }
+  });
+  var laminas = document.querySelectorAll('.lamina');
+  laminas.forEach(function (lamina, i) {
+    var n = lamina.querySelector('.n');
+    if (n) { n.textContent = (i + 1) + ' / ' + laminas.length; }
+  });
+})();
+</script>
+</body>
+</html>

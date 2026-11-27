@@ -91,8 +91,8 @@ FILTERS = {
     'xfade': ('los encadenados entre los tramos de un clip', True),
     'acrossfade': ('los encadenados del audio', True),
     'atempo': ('la velocidad de los clips', True),
-    'perspective': ('la edición con tarjetas, que llega en una próxima versión', False),
-    'sendcmd': ('la edición con tarjetas, que llega en una próxima versión', False),
+    'perspective': ('los movimientos de cámara de la edición con tarjetas (editar-yt-mid)', False),
+    'sendcmd': ('los movimientos de cámara de la edición con tarjetas (editar-yt-mid)', False),
 }
 
 SYNCED_MARKERS = (
@@ -363,7 +363,7 @@ PlayResY: 240
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Montserrat ExtraBold,24,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,1
+Style: Default,{font},24,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -372,12 +372,18 @@ Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,Prueba
 
 
 def _check_subtitle_burn(report: Report, group: str) -> None:
-    """Quema un subtítulo como montar.py: libass, el .ass relativo y la tipografía del repositorio por fontsdir.
+    """Quema un subtítulo como montar.py: libass, el .ass relativo y la tipografía de la marca por fontsdir.
 
     libass no avisa cuando no encuentra la tipografía: cae a otra. Por eso se
     lee qué tipografía eligió (`fontselect` en el registro detallado).
     """
-    assets = TOOLS / 'clips' / 'assets'
+    try:
+        import studio_config
+        font_name, font_file = studio_config.display_font()
+    except Exception as error:  # noqa: BLE001  una marca rota se informa y el chequeo sigue
+        report.add(group, 'Subtítulos quemados', WARN, str(error))
+        return
+    assets = font_file.parent
     try:
         WORKSPACE.mkdir(exist_ok=True)
         folder = Path(tempfile.mkdtemp(prefix='.chequeo-', dir=str(WORKSPACE)))
@@ -385,7 +391,7 @@ def _check_subtitle_burn(report: Report, group: str) -> None:
         report.add(group, 'Subtítulos quemados', WARN, f'No se pudo crear una carpeta temporal en workspace/: {error}')
         return
     try:
-        (folder / 'prueba.ass').write_text(ASS_TEST, encoding='utf-8')
+        (folder / 'prueba.ass').write_text(ASS_TEST.replace('{font}', font_name), encoding='utf-8')
         fonts = Path(os.path.relpath(str(assets), str(folder))).as_posix()
         code, out, err = run(['ffmpeg', '-hide_banner', '-v', 'verbose', '-f', 'lavfi', '-i',
                               'color=c=black:s=320x240:d=0.2', '-vf', f"ass='prueba.ass':fontsdir={fonts}",
@@ -397,13 +403,20 @@ def _check_subtitle_burn(report: Report, group: str) -> None:
                    _full_ffmpeg_hint(), PERSON)
         return
     chosen = re.findall(r'fontselect: \([^)]*\) -> ([^,\n]+)', err + out)
-    if chosen and not any('montserrat' in name.lower() for name in chosen):
-        report.add(group, 'Subtítulos quemados', WARN,
-                   f'libass quemó el subtítulo con otra tipografía ({chosen[-1].strip()}): los clips no van a '
-                   'salir con Montserrat. Revisá que tools/clips/assets/Montserrat-ExtraBold.ttf esté entera.',
-                   'git checkout -- tools/clips/assets/', COMMAND)
+    first_word = font_name.split()[0].lower()
+    if chosen and not any(first_word in name.lower() for name in chosen):
+        if studio_config.display_font_is_default():
+            report.add(group, 'Subtítulos quemados', WARN,
+                       f'libass quemó el subtítulo con otra tipografía ({chosen[-1].strip()}): los clips no van a '
+                       'salir con Montserrat. Revisá que tools/clips/assets/Montserrat-ExtraBold.ttf esté entera.',
+                       'git checkout -- tools/clips/assets/', COMMAND)
+        else:
+            report.add(group, 'Subtítulos quemados', WARN,
+                       f'libass quemó el subtítulo con otra tipografía ({chosen[-1].strip()}): los clips no van a '
+                       f'salir con {font_name}. fonts.display de brand/brand.json tiene que ser el nombre de la '
+                       f'tipografía de {font_file.name} (la familia o el nombre completo).', None, PERSON)
     else:
-        report.add(group, 'Subtítulos quemados', OK, 'libass con Montserrat ExtraBold del repositorio')
+        report.add(group, 'Subtítulos quemados', OK, f'libass con {font_name} ({font_file.name})')
 
 
 def check_chromium(report: Report) -> None:
@@ -456,7 +469,7 @@ def check_installers(report: Report) -> None:
 
 def check_node(report: Report) -> None:
     group = 'Recomendado'
-    off = 'la conexión con YouTube y el panel'
+    off = 'la conexión con YouTube, el panel, las ediciones con tarjetas y el tablero'
     code, out, _ = run(['node', '--version'], timeout=20)
     if code != 0:
         report.add(group, 'Node', WARN, f'No está: sin Node {MIN_NODE} o superior quedan apagados {off}. Los clips '
@@ -473,6 +486,25 @@ def check_node(report: Report) -> None:
                                         'Node). La conexión con YouTube anda igual.', INSTALL['node'][SYSTEM], COMMAND)
     else:
         report.add(group, 'Node', OK, f'Node {version}')
+    check_hyperframes_browser(report)
+
+
+def check_hyperframes_browser(report: Report) -> None:
+    """El Chrome con el que HyperFrames dibuja las tarjetas (presentacion/config.browser_path)."""
+    group = 'Recomendado'
+    try:
+        presentation_config = _load('presentacion_config', TOOLS / 'presentacion' / 'config.py')
+        browser = presentation_config.browser_path()
+    except Exception as error:  # noqa: BLE001  una ruta rota se informa y el chequeo sigue
+        report.add(group, 'Chrome para las tarjetas', WARN, f'{error}', 'Corregí o borrá HYPERFRAMES_BROWSER_PATH', PERSON)
+        return
+    if browser is not None:
+        report.add(group, 'Chrome para las tarjetas', OK, f'HyperFrames dibuja con {browser}')
+    else:
+        report.add(group, 'Chrome para las tarjetas', INFO,
+                   'No encontré Google Chrome instalado. Las ediciones con tarjetas lo usan si está; si no, '
+                   'HyperFrames baja su propio navegador la primera vez (con red).',
+                   'npx --yes hyperframes@0.8.140 browser ensure', COMMAND)
 
 
 # ----------------------------------------------------------------------- velocidad

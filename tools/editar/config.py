@@ -288,19 +288,17 @@ palabras por minuto por acelerar dos veces y junto seis quejas.
 """
 
 VELOCIDAD_INTRO = _entorno_float('EDITAR_VELOCIDAD_INTRO', 1.10)
-"""Aceleracion de la intro en el camino anterior de la presentacion.
+"""Aceleracion de la presentacion. Valor de partida: 1.1x (reemplazo el 1.15 del
+principio).
 
-Decisión de partida (2026-10-08): las presentaciones iban a 1.1x. Reemplazo el
-1.15 de partida.
-
-Ya no la usa ninguna capacidad: editar-yt-mid, que edita hoy la presentacion,
-no acelera (la intro aprobada el 03/11/2026 va a la velocidad en que se
-grabo). Queda porque la sigue leyendo presentacion/animar.py preparar
-(presentacion/config.py, speed()), el motor de la capacidad anterior, que
-sigue en el repositorio porque animar_video.py usa sus llamadas a HyperFrames.
-ensamblar.py, que une la presentacion con el cuerpo, no acelera nada. pegar.py,
-el camino anterior de la entrega, tampoco: --vel-cuerpo toca solo el cuerpo.
-Vale la regla dura de arriba, nunca una aceleracion arriba de otra.
+editar-yt-mid acelera con este valor la base para animar de una presentacion,
+una sola vez (`animar/animar_video.py acelerar`), antes de los graficos y los
+subtitulos. Tambien la lee presentacion/animar.py preparar (presentacion/config.py,
+speed()), el camino anterior de la presentacion, que sigue en el repositorio
+porque animar_video.py usa sus llamadas a HyperFrames. ensamblar.py, que une la
+presentacion con el cuerpo, no acelera nada. pegar.py tampoco: --vel-cuerpo toca
+solo el cuerpo. Vale la regla dura de arriba, nunca una aceleracion arriba de
+otra.
 """
 
 # El objetivo de palabras por minuto NO esta aca: lo define ritmo.py, que es el

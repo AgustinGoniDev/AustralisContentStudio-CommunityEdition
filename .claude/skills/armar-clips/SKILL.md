@@ -108,8 +108,8 @@ edición, y vive acá para mejorarse: cambiarla acá cambia la edición siguient
 catálogo de temas, la forma de la caja, la validación— vive en el código.
 
 Esta versión monta el nivel **Simple**: corte, subtítulos, título, música, marca de agua y caja del
-llamado. El nivel **Tarjetas** (tarjetas animadas sobre la pantalla) usa el motor de gráficos, que
-todavía no está en esta versión.
+llamado. El nivel **Tarjetas** (tarjetas animadas sobre la pantalla) usa el motor de gráficos
+(`tools/motion/`), que ya viaja, pero este nivel todavía no se probó en esta versión: no se ofrece.
 
 ### Música
 

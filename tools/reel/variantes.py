@@ -16,13 +16,13 @@ this tool measures, cuts, joins and checks.
           and after the join) and variante.json (the takes, the offsets, the
           hash, and the edit settings that the panel mode of editar-reel-* reads)
   titulo  the hook text Claude proposed in panel mode, for a loose reel or for a
-          batch variant whose hook was left without one (decisions 54 and 75),
+          batch variant whose hook was left without one,
           written into its variante.json (ajustes.texto_gancho and
           texto_gancho_propuesto)
 
-A LOOSE REEL ("reel suelto", decision 54 of docs/ARQUITECTURA.md) is one
-recording edited on its own from the panel, with no batch, idea or hook in the
-Hub API. It goes through this same tool as a variant of the pseudo-batch
+A LOOSE REEL ("reel suelto") is one
+recording edited on its own from the panel, with no batch, idea or hook
+recorded anywhere. It goes through this same tool as a variant of the pseudo-batch
 `sueltos` (workspace/editar/sueltos/variantes/<id>/), so the panel mode of
 editar-reel-* edits it unchanged. Its plan entry carries ONE take, `toma`,
 instead of `toma_gancho` and `toma_cuerpo`, and no `idea` or `gancho`: the take
@@ -72,9 +72,8 @@ splice (empalmes.pausas_en_empalmes): the pause it leaves and whether a 10 ms
 block next to the cut sounds. That one is reported, as in the engine, not
 enforced.
 
-variante.json is the state of the variant, with the fields that §5 of
-docs/ARQUITECTURA.md asks of every state file (tipo, titulo, estado "borrador",
-creado_en). This tool writes `fuente` and `ajustes`: the edit settings, with
+variante.json is the state of the variant, with the fields every state file
+carries (tipo, titulo, estado "borrador", creado_en). This tool writes `fuente` and `ajustes`: the edit settings, with
 the documented defaults of the panel mode (AJUSTES_POR_DEFECTO) where the plan
 says nothing. Among them the variant's sello (sello.py): it does not change the
 source this tool builds, it is applied by `reel.py fuente`, and once a variant
@@ -121,7 +120,7 @@ sys.path.insert(0, str(TOOLS / 'presentacion'))
 import config  # noqa: E402  presentacion/config.py: loads the editing engine by path (load_assembler)
 
 sys.path.insert(0, str(HERE))
-import sello  # noqa: E402  reel/sello.py: the sello of a batch variant (decision 52)
+import sello  # noqa: E402  reel/sello.py: the sello of a batch variant
 
 VERSION = 1
 """Version of the cut and the join. It enters the signature of a built source:
@@ -153,13 +152,13 @@ AJUSTES_POR_DEFECTO = {
 """What editar-reel-* uses in panel mode when the plan says nothing. The speed
 is the level's (VELOCIDAD_POR_NIVEL). No call to action and no thumbnail at the
 end: the reels go without a word by default and the closing thumbnail is an
-option for a specific case (issue #1, decisions of 2026-11-08). No on-screen
+option for a specific case. No on-screen
 hook text or anchor text: they come from the plan or from the reel's folder,
 and are never invented. No sello: the panel assigns one to every variant of a
-batch it sends to production (sello.py, decision 52); a plan written by hand
+batch it sends to production (sello.py); a plan written by hand
 may leave it out, and the variant is edited with the camera's look. No music:
 the panel gives each variant a track of MUSICA_DIR when the machine has one
-(decision 53), and without it the reel goes without music, as before. The full
+, and without it the reel goes without music, as before. The full
 table lives in editar-reel-low, "Modo panel"."""
 
 GANCHO_VOZ_MAXIMA = 3.0
@@ -293,7 +292,7 @@ def registrar_edicion(ruta, edicion):
 
 
 def registrar_fallo_receta(ruta, fallo):
-    """Writes why the recipe of its body could not render the variant alone (`receta_fallo`, issue #99).
+    """Writes why the recipe of its body could not render the variant alone (`receta_fallo`).
 
     A top-level key, next to `edicion` and never inside it: the variant's last delivery, its files and its
     verdict stay as they were. The worker then edits the variant with Claude on its own copy of the recipe,
@@ -369,10 +368,10 @@ def ajustes_de(pedidos, nivel):
 def conservar_sello(ajustes, por_defecto, previo):
     """(settings, defaults) with the sello and the music the variant already has, when the plan brings none.
 
-    Once a variant is built its sello lives in its variante.json (decision 52): a redo,
+    Once a variant is built its sello lives in its variante.json: a redo,
     a re-render or a plan rewritten without it keeps it, so the variant does not change
     its look between versions. Its track (or the music turned off, False) is kept the
-    same way, so a «Rehacer» mixes the same bed (decision 53). A plan that brings another
+    same way, so a «Rehacer» mixes the same bed. A plan that brings another
     sello or another track replaces it, like any other setting, and the edit is to be
     redone."""
     previos = previo.get('ajustes') or {}

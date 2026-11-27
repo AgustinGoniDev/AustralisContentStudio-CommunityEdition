@@ -18,11 +18,11 @@ pipeline no sepa ni le importe de donde salio el texto.
 Dependencia OPCIONAL. Sin `faster-whisper` instalado esto no corre, y el camino
 comun del sistema no lo necesita nunca.
 
-EL GLOSARIO. Lo que Whisper escribe mal y como va (Reglas -> Palabras del
-panel, en la API del Hub) se corrige aca, una sola vez, al escribir la
+EL GLOSARIO. Lo que Whisper escribe mal y como va (brand/glosario.json, que
+escribe la persona o el arranque) se corrige aca, una sola vez, al escribir la
 transcripcion: el texto que sale por pantalla y el --json, segmentos y
 palabras, ya lo traen corregido, y el --json dice con que glosario
-(`glosario`: cuantas entradas, de cuando y si salio de la API o de su copia).
+(`glosario`: cuantas entradas y de que archivo).
 Ver glosario.py.
 
 Uso:
@@ -39,7 +39,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import glosario  # noqa: E402  lo que Whisper escribe mal, desde la API del Hub
+import glosario  # noqa: E402  lo que Whisper escribe mal, desde brand/glosario.json
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, 'reconfigure'):

@@ -278,6 +278,11 @@ BRAND_DEFAULTS: dict[str, Any] = {
     'fonts': {
         'display': 'Montserrat ExtraBold',
         'display_file': 'tools/clips/assets/Montserrat-ExtraBold.ttf',
+        'titles': 'Montserrat',
+        'body': 'Inter',
+        'emphasis': 'Instrument Serif',
+        'mono': 'JetBrains Mono',
+        'files': {},
     },
     'logo': None,
     'isotype': None,
@@ -348,6 +353,264 @@ def brand_path(value: str | None) -> Path | None:
     if not value:
         return None
     return _resolve(str(value))
+
+
+# ----------------------------------------------------------------------- tipografías
+
+FONT_ROLES = ('titles', 'body', 'emphasis', 'mono')
+"""Los papeles de las tipografías de las piezas en HTML (tarjetas, presentaciones, carrusel, tablero)."""
+
+GOOGLE_FONTS: dict[str, str] = {
+    'Montserrat': 'Montserrat:wght@700;800;900',
+    'Inter': 'Inter:wght@300;400;500;600',
+    'Instrument Serif': 'Instrument+Serif:ital@0;1',
+    'JetBrains Mono': 'JetBrains+Mono:wght@400;500;700',
+}
+"""Las familias del tema de partida, con los pesos que usan las piezas. Son de Google Fonts (licencia
+SIL OFL) y el navegador las baja al dibujar: hace falta red. Una familia que no está acá necesita su
+archivo en `fonts.files`, que viaja embebido en cada pieza y no necesita red."""
+
+_FONT_MIME = {'.ttf': ('font/ttf', 'truetype'), '.otf': ('font/otf', 'opentype'),
+              '.woff': ('font/woff', 'woff'), '.woff2': ('font/woff2', 'woff2')}
+
+
+def fonts() -> dict[str, Any]:
+    """El grupo `fonts` de la marca, completo con el tema de partida."""
+    data = dict(BRAND_DEFAULTS['fonts'])
+    data.update(brand().get('fonts') or {})
+    return data
+
+
+def display_font() -> tuple[str, Path]:
+    """(nombre, archivo) de la tipografía de los subtítulos, los títulos de los clips y la caja del llamado.
+
+    Es un solo peso en un archivo (TTF u OTF): libass, Pillow y el navegador lo
+    usan tal cual. El nombre es el que ve libass (la familia o el nombre
+    completo de la tipografía). Si el archivo de brand.json no existe, se usa el
+    del tema de partida, que viaja con el repositorio.
+    """
+    data = fonts()
+    name = str(data.get('display') or BRAND_DEFAULTS['fonts']['display']).strip()
+    path = brand_path(data.get('display_file'))
+    if path is None or not path.is_file():
+        return BRAND_DEFAULTS['fonts']['display'], _resolve(BRAND_DEFAULTS['fonts']['display_file'])
+    return name, path
+
+
+def display_font_is_default() -> bool:
+    name, path = display_font()
+    default = _resolve(BRAND_DEFAULTS['fonts']['display_file'])
+    return name == BRAND_DEFAULTS['fonts']['display'] and path.resolve() == default.resolve()
+
+
+def font_family(role: str) -> str:
+    """La familia de un papel (`titles`, `body`, `emphasis`, `mono`), como se escribe en CSS."""
+    value = str(fonts().get(role) or BRAND_DEFAULTS['fonts'][role]).strip()
+    return value or BRAND_DEFAULTS['fonts'][role]
+
+
+def _font_files(family: str) -> list[dict[str, Any]]:
+    """Los archivos que `fonts.files` declara para una familia: [{path, weight, style}]."""
+    declared = (fonts().get('files') or {}).get(family)
+    if not declared:
+        return []
+    items = declared if isinstance(declared, list) else [declared]
+    out = []
+    for item in items:
+        if isinstance(item, str):
+            item = {'file': item}
+        if not isinstance(item, dict) or not item.get('file'):
+            raise ConfigError(f'brand/brand.json: fonts.files["{family}"] tiene que ser una ruta, o una lista de '
+                              f'rutas u objetos {{"file", "weight", "style"}}.')
+        path = brand_path(item['file'])
+        if path is None or not path.is_file():
+            raise ConfigError(f'brand/brand.json: fonts.files["{family}"] apunta a {path}, que no existe.')
+        if path.suffix.lower() not in _FONT_MIME:
+            raise ConfigError(f'brand/brand.json: {path.name} no es una tipografía que lea el navegador '
+                              f'(TTF, OTF, WOFF o WOFF2).')
+        out.append({'path': path, 'weight': str(item.get('weight') or '100 900'),
+                    'style': str(item.get('style') or 'normal')})
+    return out
+
+
+def font_problems() -> list[str]:
+    """Lo que no va a verse como dice brand.json: una familia sin archivo que no es del tema de partida."""
+    problems = []
+    for role in FONT_ROLES:
+        family = font_family(role)
+        try:
+            files = _font_files(family)
+        except ConfigError as error:
+            problems.append(str(error).replace('brand/brand.json: ', ''))
+            continue
+        if not files and family not in GOOGLE_FONTS:
+            problems.append(f'fonts.{role} es «{family}», que no tiene archivo en fonts.files: las piezas en HTML '
+                            f'la van a dibujar con otra letra. Sumá el archivo (ver brand/fonts/LEEME.md).')
+    return problems
+
+
+def font_links() -> list[str]:
+    """Los links de Google Fonts de las familias del tema de partida que no tienen archivo propio."""
+    families = []
+    for role in FONT_ROLES:
+        family = font_family(role)
+        try:
+            has_file = bool(_font_files(family))
+        except ConfigError:
+            has_file = False
+        if not has_file and family in GOOGLE_FONTS and GOOGLE_FONTS[family] not in families:
+            families.append(GOOGLE_FONTS[family])
+    if not families:
+        return []
+    return ['https://fonts.googleapis.com/css2?' + '&'.join(f'family={f}' for f in families) + '&display=swap']
+
+
+def font_faces_css() -> str:
+    """Los @font-face de las familias con archivo propio, embebidos en base64.
+
+    Embebidos y no por ruta: Chrome no carga una tipografía file:/// desde una
+    página armada en memoria, y una presentación tiene que abrir sola en
+    cualquier máquina.
+    """
+    import base64
+
+    rules = []
+    seen = set()
+    for role in FONT_ROLES:
+        family = font_family(role)
+        if family in seen:
+            continue
+        seen.add(family)
+        for item in _font_files(family):
+            mime, fmt = _FONT_MIME[item['path'].suffix.lower()]
+            data = base64.b64encode(item['path'].read_bytes()).decode()
+            rules.append(f'@font-face {{ font-family:"{family}"; src:url(data:{mime};base64,{data}) format("{fmt}"); '
+                         f'font-weight:{item["weight"]}; font-style:{item["style"]}; font-display:block; }}')
+    return '\n'.join(rules)
+
+
+# ----------------------------------------------------------------------- tema visual
+
+DERIVED_COLORS: dict[str, tuple[str, str, str | None, float]] = {
+    # nombre: (color con el tema de partida, color de la marca del que sale, hacia qué color, cuánto)
+    'accent-light': ('#7CF5DC', 'accent', '#FFFFFF', 0.50),
+    'accent-pale': ('#9FFBE6', 'accent', '#FFFFFF', 0.62),
+    'accent-mist': ('#C9F7EE', 'accent', '#FFFFFF', 0.80),
+    'accent-haze': ('#BEFFF0', 'accent', '#FFFFFF', 0.75),
+    'accent-bright': ('#10C9A6', 'accent', '#FFFFFF', 0.06),
+    'deep-tint': ('#12302C', 'deep', 'accent', 0.15),
+    'deep-shade': ('#080F11', 'deep', '#000000', 0.33),
+    'danger-light': ('#FFD9D9', 'danger', '#FFFFFF', 0.75),
+    'danger-soft': ('#FFB4B4', 'danger', '#FFFFFF', 0.50),
+    # Las tarjetas animadas (tools/motion/mg_reel.py): el vidrio de la tarjeta, los velos y los fondos.
+    'elevated-tint': ('#112425', 'elevated', 'accent', 0.04),
+    'deep-dim': ('#0A1214', 'deep', '#000000', 0.17),
+    'deep-low': ('#080E10', 'deep', '#000000', 0.35),
+    'deep-night': ('#060C0E', 'deep', '#000000', 0.47),
+    'deep-glow': ('#0C1E1E', 'deep', 'accent', 0.045),
+    # Los gráficos de los videos de 16:9 (tools/animar/tipos.py y escenas.py): el acento claro de los
+    # brillos y las bajadas, los velos, el vidrio de las tarjetas, la captura y el celular dibujados.
+    'accent-soft': ('#8CE4D4', 'accent', '#FFFFFF', 0.55),
+    'deep-veil': ('#0C2020', 'deep', 'accent', 0.06),
+    'deep-abyss': ('#040A0C', 'deep', '#000000', 0.55),
+    'deep-ink': ('#081012', 'deep', '#000000', 0.30),
+    'deep-hush': ('#0A1416', 'deep', '#000000', 0.12),
+    'deep-fade': ('#0B1416', 'deep', '#000000', 0.10),
+    'deep-void': ('#04080A', 'deep', '#000000', 0.62),
+    'deep-pit': ('#070C0D', 'deep', '#000000', 0.45),
+    'elevated-lift': ('#122224', 'elevated', '#FFFFFF', 0.02),
+    'elevated-glass': ('#1D2B2E', 'elevated', '#FFFFFF', 0.06),
+    'text-mist': ('#E8EEF5', 'text', 'overlay_text_soft', 0.40),
+    # Las presentaciones (armar-presentacion-yt): el fondo de la terminal dibujada.
+    'deep-well': ('#060D0E', 'deep', '#000000', 0.42),
+}
+"""Los tonos que las piezas usan y no son de la paleta, cada uno atado a un color de la marca.
+
+Con el tema de partida cada tono es exactamente el de siempre (así una pieza de
+partida sale igual que antes). Con otra paleta, el tono es la mezcla de su color
+de la marca hacia el color que dice (otro de la marca o un hex fijo), en esa
+proporción. Un motor que necesita un tono nuevo lo suma acá, nunca escribe el
+hex en su CSS.
+"""
+
+
+def _mix(a: str, b: str, t: float) -> str:
+    ra, ga, ba = (int(a[i:i + 2], 16) for i in (1, 3, 5))
+    rb, gb, bb = (int(b[i:i + 2], 16) for i in (1, 3, 5))
+    return '#' + ''.join(f'{round(x + (y - x) * t):02X}' for x, y in ((ra, rb), (ga, gb), (ba, bb)))
+
+
+def derived_color(name: str) -> str:
+    """Un tono de DERIVED_COLORS como #RRGGBB, para la marca de brand.json."""
+    literal, anchor, toward, amount = DERIVED_COLORS[name]
+    keys = [anchor] + ([toward] if toward and not toward.startswith('#') else [])
+    if all(color(k) == _hex(BRAND_DEFAULTS['colors'][k], k) for k in keys):
+        return literal
+    target = toward if toward and toward.startswith('#') else color(toward or anchor)
+    return _mix(color(anchor), target, amount)
+
+
+def _triplet(hex_color: str) -> str:
+    return ', '.join(str(int(hex_color[i:i + 2], 16)) for i in (1, 3, 5))
+
+
+def theme_tokens() -> dict[str, str]:
+    """Las variables CSS de la marca: cada color (`--accent`) con su terna (`--accent-rgb`, para
+    `rgba(var(--accent-rgb), .5)`), los tonos derivados y las cuatro familias (`--f-titles`...)."""
+    tokens: dict[str, str] = {}
+    for key in BRAND_DEFAULTS['colors']:
+        value = color(key)
+        name = key.replace('_', '-')
+        tokens[f'--{name}'] = value
+        tokens[f'--{name}-rgb'] = _triplet(value)
+    for name in DERIVED_COLORS:
+        value = derived_color(name)
+        tokens[f'--{name}'] = value
+        tokens[f'--{name}-rgb'] = _triplet(value)
+    for key in BRAND_DEFAULTS['subtitles']:
+        tokens[f'--sub-{key.replace("_", "-")}'] = color(key, 'subtitles')
+    for role in FONT_ROLES:
+        tokens[f'--f-{role}'] = f'"{font_family(role)}"'
+    return tokens
+
+
+def theme_css(selector: str = ':root') -> str:
+    """El bloque de variables de la marca, listo para una hoja de estilos."""
+    body = '\n'.join(f'  {name}: {value};' for name, value in theme_tokens().items())
+    return f'{selector} {{\n{body}\n}}'
+
+
+THEME_START = '<!-- brand-theme:start -->'
+THEME_END = '<!-- brand-theme:end -->'
+
+
+def theme_head() -> str:
+    """Lo que va en el <head> de una pieza en HTML: las tipografías y las variables de la marca.
+
+    Va entre THEME_START y THEME_END, así `python tools/theme/theme.py apply`
+    lo reemplaza en una pieza ya hecha cuando cambia la marca.
+    """
+    parts = [THEME_START]
+    parts += [f'<link rel="stylesheet" href="{url}">' for url in font_links()]
+    faces = font_faces_css()
+    parts.append('<style id="brand-theme">\n' + (faces + '\n' if faces else '') + theme_css() + '\n</style>')
+    parts.append(THEME_END)
+    return '\n'.join(parts)
+
+
+def brand_image(key: str) -> Path | None:
+    """La ruta del logo (`logo`) o el isotipo (`isotype`) de brand.json, o None si no hay o no existe."""
+    path = brand_path(brand().get(key))
+    return path if path is not None and path.is_file() else None
+
+
+def image_data_uri(path: Path) -> str:
+    """Una imagen como data URI, para que la pieza la lleve adentro."""
+    import base64
+
+    mime = {'.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+            '.webp': 'image/webp'}.get(path.suffix.lower(), 'application/octet-stream')
+    return f'data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}'
 
 
 # ------------------------------------------------------------------ encoder de video

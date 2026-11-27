@@ -435,8 +435,10 @@ Con el OK, se escribe `## Brief de slides`.
    los pasos que siguen:
    - Paso 5: la miniatura, con `generar-imagen` (preset `yt-thumbnail`) desde `## Brief de miniatura`,
      o a mano.
-   - Paso 8: la presentación, a mano en esta versión, desde `## Brief de slides`.
-   - Pasos 9 y 10: grabar con el checklist y editar con `editar-yt-low`.
+   - Paso 8: la presentación, con `armar-presentacion-yt` (deck) o `armar-presentacion-canvas`
+     (tablero), desde `## Brief de slides`.
+   - Pasos 9 y 10: grabar con el checklist y editar: la presentación con `editar-yt-mid` y el cuerpo con
+     `editar-yt-low`, que la pega adelante.
    - Paso 11: subir en privado y correr `/publicar-yt-video <videoId> --pieza <piezaId>`.
 6. Si la sesión produjo algo que valga guardar (un criterio, una regla, un término), ofrecé
    registrarlo en `brand/` (una regla en `brand/reglas.md`, por ejemplo). La persona decide.

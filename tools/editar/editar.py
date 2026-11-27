@@ -380,7 +380,7 @@ def _ahora():
 # seria tener dos, y el dia que una se arregle la otra queda vieja.
 
 def transcribir_archivo(ruta, destino_json, modelo=None):
-    """Corre el tool de transcripcion del Hub y deja su JSON en destino_json.
+    """Corre el tool de transcripcion del estudio y deja su JSON en destino_json.
 
     La salida de texto del hijo se deja pasar a stderr y no se captura: imprime
     la transcripcion entera mientras avanza, y para un video largo eso es lo

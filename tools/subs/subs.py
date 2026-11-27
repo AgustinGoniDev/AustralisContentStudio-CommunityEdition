@@ -2,7 +2,7 @@
 """
 Burned-in subtitles with the approved look of the brand, on top of our own cut.
 
-The look is a CSS mould (Montserrat ExtraBold, white, a soft three-layer
+The look is a CSS mould (the brand font, Montserrat ExtraBold in the starting theme, white, a soft three-layer
 text-shadow and no hard outline), drawn by Chrome through Playwright, one transparent PNG
 per subtitle, and ffmpeg overlays them. An ASS file cannot draw that shadow: the
 closest it gets is an outline, and it looks hard. These subtitles were approved
@@ -97,13 +97,18 @@ sys.path.insert(2, str(TOOLS))
 import studio_config  # noqa: E402  the brand colours and the layout of the recording
 
 import config  # noqa: E402  presentacion/config.py: machine folders and the editing engine, loaded by path
-import glosario  # noqa: E402  transcribir/glosario.py: what Whisper writes wrong, from the Hub API
+import glosario  # noqa: E402  transcribir/glosario.py: what Whisper writes wrong, from brand/glosario.json
 import medir  # noqa: E402  presentacion/medir.py: loudness and the delivery tolerances, for every video quemar delivers
 
-FONT = TOOLS / 'clips' / 'assets' / 'Montserrat-ExtraBold.ttf'
-"""The brand font, the one armar-clips already ships (SIL OFL 1.1, clips/assets/OFL.txt).
+_FONT_NAME, FONT = studio_config.display_font()
+"""The brand font (`fonts.display_file` of brand/brand.json; with the starting theme,
+Montserrat ExtraBold, which armar-clips ships under the SIL OFL 1.1, clips/assets/OFL.txt).
 It is embedded in the page as base64: Chrome refuses a file:/// font from
 set_content and falls back to Arial without a word (seen on 2026-11-02)."""
+
+FONT_FAMILY = 'Montserrat' if studio_config.display_font_is_default() else 'StudioDisplay'
+"""The CSS family the page gives that file. It is a name inside the page only: the
+file is what decides the letter, at weight 800."""
 
 TRANSCRIBE = TOOLS / 'transcribir' / 'transcribir.py'
 
@@ -556,7 +561,7 @@ def load_terms(out):
 def glossary_on_old_transcript(words, transcript):
     """The glossary over the timeline words of a palabras.json written before it (without `glosario`).
 
-    Applied once either way: a transcript written since issue #90 already has it in
+    Applied once either way: a transcript written with the glossary already has it in
     its words, and one written before used to get the old base terms at this point.
     """
     if 'glosario' in transcript:
@@ -777,6 +782,7 @@ def stylesheet(layout, side):
     else:
         justify, padding = 'center', round(90 * k)
     font = base64.b64encode(FONT.read_bytes()).decode()
+    font_mime, font_format = ('font/otf', 'opentype') if FONT.suffix.lower() == '.otf' else ('font/ttf', 'truetype')
     pill = ''
     if layout.get('pildora'):
         # The pill (.sub em), scaled with size / 86.
@@ -787,12 +793,12 @@ def stylesheet(layout, side):
                 f"-webkit-box-decoration-break:clone; box-decoration-break:clone; }}\n")
     return f"""
 html,body {{ margin:0; padding:0; background:transparent; width:{width}px; height:{height}px; overflow:hidden; }}
-@font-face {{ font-family:'Montserrat'; src:url(data:font/ttf;base64,{font}) format('truetype'); font-weight:800; font-display:block; }}
+@font-face {{ font-family:'{FONT_FAMILY}'; src:url(data:{font_mime};base64,{font}) format('{font_format}'); font-weight:800; font-display:block; }}
 .sub {{ position:absolute; left:{left:g}px; right:{right:g}px; top:{top}px; display:flex;
        justify-content:{justify}; padding:0 {padding}px; }}
 .sub span {{
   display:inline-block; max-width:{max_width:g}px; text-align:center;
-  font-family:'Montserrat',sans-serif; font-weight:800; font-size:{size}px; line-height:1.05;
+  font-family:'{FONT_FAMILY}',sans-serif; font-weight:800; font-size:{size}px; line-height:1.05;
   letter-spacing:-.035em; color:{studio_config.color('text', 'subtitles')};
   text-shadow:0 {6 * k:.1f}px {30 * k:.1f}px rgba(0,0,0,.85), 0 {2 * k:.1f}px {9 * k:.1f}px rgba(0,0,0,.75), 0 0 {3 * k:.1f}px rgba(0,0,0,.9);
 }}
@@ -905,9 +911,9 @@ def cmd_capturar(args):
             side = cue.get('lado', 'centro')
             if side != current:
                 page.set_content(f"<style>{stylesheet(layout, side)}</style><div class='sub'><span id='t'></span></div>")
-                page.evaluate('document.fonts.load("800 60px Montserrat")')
-                if not page.evaluate('document.fonts.check("800 60px Montserrat")'):
-                    raise Stop('La fuente Montserrat no cargó: los subtítulos saldrían en otra letra.')
+                page.evaluate(f'document.fonts.load("800 60px {FONT_FAMILY}")')
+                if not page.evaluate(f'document.fonts.check("800 60px {FONT_FAMILY}")'):
+                    raise Stop(f'La tipografía {_FONT_NAME} ({FONT.name}) no cargó: los subtítulos saldrían en otra letra.')
                 current = side
             page.eval_on_selector('#t', '(e, v) => e.innerHTML = v', cue.get('html') or html.escape(cue['txt'], quote=False))
             if page.eval_on_selector('#t', 'e => e.getBoundingClientRect().height') > line_height * 1.5:

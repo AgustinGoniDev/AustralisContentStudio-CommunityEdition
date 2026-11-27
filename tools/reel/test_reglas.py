@@ -1,4 +1,4 @@
-"""Pruebas de las respuestas a las reglas de la persona (issue #104): qué hizo una edición con cada regla que le mandó el
+"""Pruebas de las respuestas a las reglas de la persona: qué hizo una edición con cada regla que le mandó el
 worker, y el aviso de una regla sin respuesta. Es lo que la tarjeta de Para decidir muestra, y no se ve corriendo la
 herramienta.
 

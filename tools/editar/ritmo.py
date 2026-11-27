@@ -81,7 +81,7 @@ def parsear_tramos(texto):
 def cargar_segmentos(ruta):
     """Los segmentos del JSON de transcribir.py, o un error que dice que falta.
 
-    Solo se acepta la forma del Hub. Otras formas ({"segments":[{"words":...}]}
+    Solo se acepta la forma de tools/transcribir/. Otras formas ({"segments":[{"words":...}]}
     o una lista plana) no aparecen nunca por aca, y aceptarlas
     seria mantener dos formatos para siempre por un caso que no existe.
     """

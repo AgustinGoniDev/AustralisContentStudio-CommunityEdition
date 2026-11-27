@@ -1,8 +1,7 @@
-"""Pruebas de la receta del cuerpo (receta.py, issue #98) que no necesitan videos: las cuentas que no se ven usando
+"""Pruebas de la receta del cuerpo (receta.py) que no necesitan videos: las cuentas que no se ven usando
 la herramienta y que, si se equivocan, mueven un corte, una tarjeta o un subtítulo en todas las variantes de un cuerpo.
 
 Correr:  python tools/reel/test_receta.py
-La receta de verdad, con un cuerpo y su piloto, se prueba a mano en una copia del lote 2 (el «Esto anda» del issue).
 """
 
 import argparse
@@ -10,15 +9,10 @@ import contextlib
 import io
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path as _Path
-
-if not (_Path(__file__).resolve().parents[1] / 'motion' / 'mg_reel.py').exists():
-    raise unittest.SkipTest('la receta usa motion/mg_reel.py, que no esta en esta version')
 from pathlib import Path
 from unittest import mock
 
@@ -28,7 +22,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import receta  # noqa: E402
 
-RAIZ = HERE.parents[3]
 
 # Lote 2, variante 1A·T: el gancho A cortado en 3.317-7.067 s de su toma, el cuerpo 1 en 10.917-130.9 s de v1.mkv,
 # unidos en 3.75 s, a 1,10×.
@@ -401,14 +394,8 @@ class Etapas(unittest.TestCase):
         self.assertEqual(receta.etapas_a_correr(nuevas, {}, hasta='corte'), ['fuente', 'corte'])
 
 
-class LoQueSeComparteConElPanel(unittest.TestCase):
-    def test_el_tope_es_el_reel_cap_s_del_panel(self):
-        texto = (RAIZ / 'panel' / 'lib' / 'reels' / 'duration.ts').read_text(encoding='utf-8')
-        self.assertEqual(int(re.search(r'export const REEL_CAP_S = (\d+);', texto).group(1)), receta.TOPE_S)
-
-
 class ArreglosDelLote2(unittest.TestCase):
-    """Los arreglos que el lote 2 hizo a mano y que #95 pasó a reel.py: que no se pierdan."""
+    """Los arreglos que el lote 2 hizo a mano y que después pasaron a reel.py: que no se pierdan."""
 
     def importar_reel(self, entorno):
         codigo = ('import os, sys; sys.path.insert(0, sys.argv[1]); import reel; '

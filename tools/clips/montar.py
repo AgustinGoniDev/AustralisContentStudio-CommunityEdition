@@ -170,10 +170,13 @@ FUNDIDO = 0.30
 # mezcla lo convierte en una transicion.
 SOLAPE = 0.22
 
-# Donde viven las tipografias que no estan instaladas en el sistema. Es lo que
-# hace que un clip salga igual en cualquier maquina: sin esto libass elige otra
-# fuente y no lo dice.
-ASSETS = Path(__file__).resolve().parent / 'assets'
+# Donde vive la tipografia de la marca, que no esta instalada en el sistema: la
+# carpeta del archivo de `fonts.display_file` (con el tema de partida,
+# `assets/`). Es lo que hace que un clip salga igual en cualquier maquina: sin
+# esto libass elige otra fuente y no lo dice. El nombre de la tipografia entra
+# en la huella (`fuente`), asi que cambiarla en brand.json rehace los clips; con
+# la de partida, la huella es la de siempre.
+ASSETS = subtitular.ARCHIVO_FUENTE.parent
 FIN_DE_FRASE = '.?!'
 
 # Version del montaje. Entra en la huella: se sube cuando un cambio en este
@@ -1209,7 +1212,7 @@ def main():
     parser.add_argument('--margen-abajo', type=int, default=MARGEN_ABAJO,
                         help=f'Altura del subtitulo, desde el borde de abajo (default: {MARGEN_ABAJO})')
     parser.add_argument('--fontsdir', default=None,
-                        help=f'Carpeta con tipografias no instaladas (default: {ASSETS.name}/ del propio tool)')
+                        help=f'Carpeta con tipografias no instaladas (default: la de fonts.display_file, {ASSETS})')
     parser.add_argument('--crf', type=int, default=19)
     parser.add_argument('--dry-run', action='store_true', help='Dice que haria, sin renderizar')
     parser.add_argument('--solo-palabras', action='store_true',

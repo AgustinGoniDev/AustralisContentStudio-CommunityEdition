@@ -1,8 +1,7 @@
-"""Pruebas de las hermanas sin Claude (issue #99) que no necesitan videos: lo que no se ve usando la herramienta y que,
+"""Pruebas de las hermanas sin Claude que no necesitan videos: lo que no se ve usando la herramienta y que,
 si se equivoca, pierde una entrega, renderiza de más o tapa por qué una variante no salió sola.
 
 Correr:  python tools/reel/test_hermanas.py
-Las seis variantes del lote 2 rehechas con la receta se prueban a mano, en una copia (el «Esto anda» del issue).
 """
 
 import argparse
@@ -14,10 +13,6 @@ import json
 import sys
 import tempfile
 import unittest
-from pathlib import Path as _Path
-
-if not (_Path(__file__).resolve().parents[1] / 'motion' / 'mg_reel.py').exists():
-    raise unittest.SkipTest('la receta usa motion/mg_reel.py, que no esta en esta version')
 from pathlib import Path
 from unittest import mock
 

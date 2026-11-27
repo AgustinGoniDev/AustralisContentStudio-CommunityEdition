@@ -10,8 +10,8 @@ llegó al contexto o el sistema está operando sin sus reglas.
 
 ## Cómo está organizado
 
-- `brand/` — lo de la persona: su marca (`brand.json`: nombre, colores, fuentes, logo, marca de
-  agua), los llamados de cierre de los clips (`llamados.json`), las reglas que fijó (`reglas.md`),
+- `brand/` — lo de la persona: su marca (`brand.json`: nombre, colores, tipografías, logo, isotipo y
+  marca de agua; las tipografías propias en `fonts/`, el logo y los íconos en `assets/`), los llamados de cierre de los clips (`llamados.json`), las reglas que fijó (`reglas.md`),
   el glosario de la transcripción (`glosario.json`) y su perfil, su avatar, su voz, sus temas y sus
   canales (`perfil.md`, `avatar.md`, `voz.md`, `temas.md`, `canales.md`), que escribe el arranque.
   Los casos de sus clientes, sin nombres, van en `casos.md`. Es la fuente de verdad sobre la
@@ -28,7 +28,8 @@ llegó al contexto o el sistema está operando sin sus reglas.
 - `tools/` — los motores en Python y Node que usan las capacidades. `tools/studio_config.py` es el
   único lugar donde se encuentra la raíz y se leen `config.json`, `.env` y `brand/brand.json`.
   `tools/setup/` tiene lo del arranque: el chequeo del entorno, la revisión de la marca y el estado
-  de las conexiones. `tools/content/` lleva las piezas y el inventario; `tools/utm/`, los links con
+  de las conexiones. `tools/theme/` convierte `brand.json` en el tema de las piezas en HTML
+  (variables CSS y tipografías). `tools/content/` lleva las piezas y el inventario; `tools/utm/`, los links con
   UTM; `tools/youtube-channel-admin/`, el canal propio por OAuth; `tools/ghl/`, el Social Planner de
   GoHighLevel (opcional).
 - `workspace/` — donde aterriza lo que se produce. No viaja con el repositorio. Las piezas de la
@@ -79,6 +80,8 @@ sin completar usan el tema de partida.
 | Buscar outliers o la fuente de la semana de YouTube, o guardar links de Radar | el agent `investigar-yt-tema` |
 | Planificar la semana de YouTube: qué se graba | `planificar-semana-youtube` |
 | Producir un video planificado: ángulo, título, miniatura, guion y chequeos | el agent `generar-yt-video`, en el hilo principal (`claude --agent generar-yt-video "<pieza>"`) |
+| La presentación de un video, para mostrar en cámara | `armar-presentacion-yt`, o `armar-presentacion-canvas` si la idea tiene forma de grafo |
+| Editar la presentación de un video, o un video con tarjetas | `editar-yt-mid`, antes de `editar-yt-low`, que la pega adelante |
 | Editar el video largo de YouTube | `editar-yt-low`: cortes, audio y subtítulos, con la presentación adelante |
 | Publicar un video ya subido en privado: descripción, links con UTM, capítulos, comentario | `publicar-yt-video` |
 | La miniatura u otra imagen (con costo, pide OpenAI) | `generar-imagen` |
@@ -91,17 +94,21 @@ sin completar usan el tema de partida.
 | Programar o publicar clips aprobados en TikTok, YouTube Shorts o Instagram | el panel, pantalla Publicar, con GoHighLevel conectado (`conectar`). Instagram está sin probar con una cuenta real |
 | Ver qué hay programado en GoHighLevel | el panel, pantalla Calendario, o `python tools/ghl/ghl.py social listar --desde <AAAA-MM-DD> --hasta <AAAA-MM-DD>` |
 | El guion de un reel, o los reels de la semana | `generar-ig-reel` |
-| Editar un reel grabado en vertical | `editar-reel-low`: cortes, audio y subtítulos |
+| Editar un reel grabado en vertical | `editar-reel-low` (cortes, audio y subtítulos) o `editar-reel-mid` (además, tarjetas de la marca, el texto del gancho y la placa final) |
+| Un carrusel de Instagram | `armar-carrusel` |
+| Cambiar los colores, las tipografías o el logo de las piezas | `brand/brand.json` (con `/arranque`, área 5, o a mano: `brand/fonts/LEEME.md`); una presentación ya hecha se actualiza con `python tools/theme/theme.py apply <archivo.html>` |
 | El email de un video, o un email para la lista | `escribir-email` |
 | Un post de LinkedIn | `crear-post-linkedin` |
 | Una guía o un recurso descargable a partir de un video | `generar-yt-guia` |
 | Anotar una observación del trabajo antes de que se pierda | `capturar-observaciones` |
 
 La cadena de YouTube se corre en orden (`method/producir-video-youtube.md`): `investigar-yt-tema` →
-`planificar-semana-youtube` → `generar-yt-video` → grabar → `editar-yt-low` → subir en privado →
+`planificar-semana-youtube` → `generar-yt-video` → `armar-presentacion-yt` → grabar → `editar-yt-mid`
+(la presentación) → `editar-yt-low` (el cuerpo, con la presentación adelante) → subir en privado →
 `publicar-yt-video` → clips, email y post. Cada pieza lee lo que dejó la anterior y se planta sola si
 falta. Las capacidades de edición se nombran por formato y nivel, `editar-<yt|reel>-<nivel>`: `low`
-es la edición simple (corte, audio y subtítulos).
+es la edición simple (corte, audio y subtítulos); `mid` le suma las tarjetas y los gráficos de la
+marca anclados a lo que se dice. El nivel `full` (la edición dopamínica) no está en esta versión.
 
 Si te piden algo que no está en la tabla, decí que todavía no está en esta versión. No inventes ni
 simules una capacidad que no existe.

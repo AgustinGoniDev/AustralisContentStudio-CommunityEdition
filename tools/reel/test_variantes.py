@@ -2,7 +2,7 @@
 suelto), la carpeta `sueltos` como un lote más y el texto del gancho que propone Claude.
 
 Correr:  python tools/reel/test_variantes.py
-El armado de verdad, con una grabación, se prueba a mano (decisión 54 de docs/ARQUITECTURA.md).
+El armado de verdad, con una grabación, se prueba a mano.
 """
 
 import sys

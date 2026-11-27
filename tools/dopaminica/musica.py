@@ -28,7 +28,7 @@ entry is used with what "por_defecto" says, or with nothing. The panel reads the
 same file to choose each variant's track (panel/lib/reels/musica.ts, which
 mirrors the format and EXTENSIONES).
 
-THE BED OF A REEL (plan_de_cama, envolvente; decision 53 of docs/ARQUITECTURA.md).
+THE BED OF A REEL (plan_de_cama, envolvente): a track of the person's licensed library, never a commercial song.
 A reel carries one track under the whole voice, with the same `bus` (the fixed
 distance under the voice, the slow curve, the loop) and three moves of its own,
 which `reel.py musica` decides from the edit:

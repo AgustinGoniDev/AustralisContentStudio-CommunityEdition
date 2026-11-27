@@ -92,7 +92,7 @@ def correr(comando, binario=False):
 def validar_salida(salida):
     """Devuelve un mensaje de error si la salida no cae en la carpeta de un video.
 
-    La regla del Hub es que todo lo que produce el motor va a la carpeta de
+    La regla del estudio es que todo lo que produce el motor va a la carpeta de
     trabajo del video (config.RAIZ_TRABAJO/<slug>/), nunca al lado del original.
     Se exige al menos un nivel de carpeta debajo de la raiz: un archivo suelto
     en la raiz no pertenece a ningun video. La misma validacion vive en

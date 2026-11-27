@@ -32,7 +32,8 @@ import studio_config  # noqa: E402  the root, config.json, .env and brand/
 
 ROOT = studio_config.ROOT
 EDITOR_DIR = ROOT / 'tools' / 'editar'
-BRAND_ASSETS = ROOT / '.claude' / 'skills' / 'armar-presentacion-yt' / 'assets'
+BRAND_ASSETS = studio_config.BRAND_DIR / 'assets'
+"""Where the brand's images live: logos.svg (the logo library) and the files brand.json points to."""
 
 HYPERFRAMES_VERSION = '0.8.140'
 """Pinned HyperFrames version. The approved composition of 2026-10-07 was built
@@ -157,10 +158,10 @@ def load_assembler():
 
 
 def speed():
-    """How much the previous path sped a presentation up (animar.py preparar). The single source is editar/config.py.
+    """How much a presentation is sped up. The single source is editar/config.py (VELOCIDAD_INTRO, 1.1x).
 
-    VELOCIDAD_INTRO: the founder's decision of 2026-10-08, 1.1x. editar-yt-mid,
-    which edits the presentation since 2026-11-05, does not speed it up.
+    editar-yt-mid speeds the base for animar up once with it
+    (animar_video.py acelerar); the previous path read it in animar.py preparar.
     """
     return float(load_editor().config.VELOCIDAD_INTRO)
 
@@ -176,19 +177,22 @@ DESIGN_WIDTH, DESIGN_HEIGHT = 1920, 1080
 2026-10-07) and scaled as a whole to the output size, so the design does not
 change and the text is drawn at full resolution."""
 
-MODELS_DIR = HERE / 'modelos'
+MODELS_DIR = EDITOR_DIR / 'modelos'
+"""The RNNoise models. The old presentation path cleaned with sh.rnnn, a model
+whose source declares no licence, so it does not travel: it cleans with std.rnnn,
+the one the delivery uses (the original Xiph model, BSD-3; editar/modelos/LEEME.md)."""
 
 NOISE_CLEANERS = {
     'rnnoise': {
-        'model': 'sh.rnnn',
+        'model': 'std.rnnn',
         'chain': 'highpass=f=80,asetnsamples=n=480:p=1,arnndn=m={model},afftdn=nr=12:nf=-45',
     },
 }
 """Noise cleaners for `animar.py preparar --ruido`. The rnnoise chain was
 chosen on the 07-10 recording with a spectrogram: the high-pass takes the low
 thump of the desk, RNNoise the noise around the voice, afftdn the residual
-floor. DeepFilterNet is the pending improvement: it needs PyTorch and is not
-installed without the founder's approval.
+floor. DeepFilterNet is the pending improvement: it needs PyTorch, a large
+dependency, and is not installed by default.
 
 asetnsamples=n=480:p=1 is not part of the cleaning: it feeds arnndn exact
 480-sample blocks. Without it, arnndn in ffmpeg 9.0.1 returns NaN in its last
@@ -202,7 +206,7 @@ with the measurements, is in editar/config.py (REDUCCION_RUIDO)."""
 DEFAULT_NOISE_CLEANER = 'rnnoise'
 PENDING_NOISE_CLEANERS = {
     'deepfilternet': 'DeepFilterNet necesita PyTorch y no está instalado. Instalarlo es una mejora '
-                     'pendiente que requiere el OK del fundador (ver la capacidad editar-yt-mid).',
+                     'pendiente: es una dependencia grande, y la decide la persona.',
 }
 
 
@@ -234,18 +238,55 @@ def npx_path():
     return found
 
 
+def browser_candidates():
+    """Where Chrome (or Chromium) usually lives on this system, in the order they are tried."""
+    home = Path.home()
+    if sys.platform == 'darwin':
+        names = ('Google Chrome.app/Contents/MacOS/Google Chrome',
+                 'Chromium.app/Contents/MacOS/Chromium',
+                 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing')
+        return [base / name for base in (Path('/Applications'), home / 'Applications') for name in names]
+    if sys.platform == 'win32':
+        bases = [os.environ.get(key) for key in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA')]
+        return [Path(base) / 'Google' / 'Chrome' / 'Application' / 'chrome.exe' for base in bases if base]
+    found = [shutil.which(name) for name in ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser')]
+    return [Path(item) for item in found if item]
+
+
+def browser_path():
+    """The Chrome that HyperFrames renders with: HYPERFRAMES_BROWSER_PATH if it is set, else the system's.
+
+    HyperFrames looks for Chrome by itself too; finding it here lets /chequeo
+    say whether there is one before a render, and pins the same binary for every
+    call. Returns None when there is none: then HyperFrames uses the
+    chrome-headless-shell it keeps in its cache (`npx hyperframes browser ensure`
+    downloads it once).
+    """
+    configured = os.environ.get('HYPERFRAMES_BROWSER_PATH')
+    if configured:
+        path = Path(configured)
+        if not path.is_file():
+            raise ConfigError(f'HYPERFRAMES_BROWSER_PATH apunta a {path}, que no existe.')
+        return path
+    return next((path for path in browser_candidates() if path.is_file()), None)
+
+
 def hyperframes_env():
     """Environment for every HyperFrames call.
 
     Telemetry off (DO_NOT_TRACK and HYPERFRAMES_NO_TELEMETRY are the switches
     the CLI honors) and the skills notice off: that notice recommends
     `npx hyperframes skills update`, which writes into the global ~/.claude,
-    and this system never writes there.
+    and this system never writes there. The browser is the one browser_path()
+    finds, so every render uses the same Chrome.
     """
     env = dict(os.environ)
     env['DO_NOT_TRACK'] = '1'
     env['HYPERFRAMES_NO_TELEMETRY'] = '1'
     env['HYPERFRAMES_SKIP_SKILLS'] = '1'
+    browser = browser_path()
+    if browser is not None:
+        env['HYPERFRAMES_BROWSER_PATH'] = str(browser)
     if configured_value('HYPERFRAMES_TMP_DIR')[0]:
         # Node's os.tmpdir() reads TEMP and TMP on Windows and TMPDIR elsewhere.
         folder = str(hyperframes_tmp())
@@ -292,10 +333,15 @@ if __name__ == '__main__':
             print(f'{variable}: {when_unset}')
     print(f'HyperFrames fijado en {HYPERFRAMES_VERSION}')
     print(f'npx: {shutil.which("npx") or "no está en el PATH"}')
+    try:
+        browser = browser_path()
+    except ConfigError as error:
+        browser = error
+    print(f'Chrome para HyperFrames: {browser or "no encontré uno del sistema (HyperFrames usa el suyo: npx hyperframes browser ensure)"}')
     print(f'ffmpeg: {shutil.which("ffmpeg") or "no está en el PATH"}')
     print(f'marca: {BRAND_ASSETS}')
-    print(f'velocidad del camino anterior de la presentación (animar.py preparar): {speed()}x '
-          '(editar/config.py, VELOCIDAD_INTRO); editar-yt-mid no acelera')
+    print(f'velocidad de una presentación: {speed()}x (editar/config.py, VELOCIDAD_INTRO; '
+          'editar-yt-mid la aplica con animar_video.py acelerar)')
     print(f'salida: {OUTPUT_WIDTH}x{OUTPUT_HEIGHT}; diseño de las animaciones en {DESIGN_WIDTH}x{DESIGN_HEIGHT}')
     model = MODELS_DIR / NOISE_CLEANERS[DEFAULT_NOISE_CLEANER]['model']
     print(f'limpieza: {DEFAULT_NOISE_CLEANER} ({model}, {"existe" if model.exists() else "FALTA"})')

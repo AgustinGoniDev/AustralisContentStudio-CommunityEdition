@@ -84,9 +84,9 @@ de prueba. Con nombre o en cámara, solo con permiso por escrito, registrado en 
 | 5 | Packaging, primero | `generar-yt-video`; `generar-imagen` para la miniatura |
 | 6 | Guion | `generar-yt-video` |
 | 7 | Chequeos que frenan | `generar-yt-video` |
-| 8 | Presentación | a mano en esta versión, desde el brief de slides |
+| 8 | Presentación | `armar-presentacion-yt` (deck) o `armar-presentacion-canvas` (tablero), desde el brief de slides |
 | 9 | Antes de grabar y grabar | — |
-| 10 | Editar | `editar-yt-low` |
+| 10 | Editar | `editar-yt-mid` para la presentación; `editar-yt-low` para el cuerpo, que la pega adelante |
 | 11 | Publicar | `publicar-yt-video` |
 | 12 | Clips y distribución | `sacar-clips` → `armar-clips`; `escribir-email`; `crear-post-linkedin` |
 | 13 | Medir | la persona, con los números de `analizar-yt-video` o de YouTube Studio |
@@ -336,7 +336,8 @@ La búsqueda se repite sobre la transcripción del video editado (paso 10) y sob
 **Común.** El brief de slides sale del guion (`video.md`, `## Brief de slides`). Las slides son apoyo
 conceptual puntual (un esquema, una tensión, una comparación) y no reemplazan la pantalla real. El
 texto va literal del brief, sin expandir. En un video de servicio, las slides entran en la búsqueda
-del paso 7. En esta versión del estudio la presentación se arma a mano desde el brief.
+del paso 7. La arma `armar-presentacion-yt`, un deck de slides, o `armar-presentacion-canvas`, un
+tablero, cuando la idea tiene forma de grafo; los dos dejan el archivo al lado de `video.md`.
 
 ### 9. Antes de grabar y grabar
 

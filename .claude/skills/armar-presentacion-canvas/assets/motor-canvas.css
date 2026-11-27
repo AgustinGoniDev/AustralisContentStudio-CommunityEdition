@@ -1,0 +1,804 @@
+/* =========================================================================
+   MOTOR DEL TABLERO — armar-presentacion-canvas
+
+   LA MARCA NO VIVE ACÁ. Los colores (--deep, --accent, --cream...), sus
+   ternas (--accent-rgb) y las familias (--f-titles, --f-body, --f-emphasis,
+   --f-mono) llegan en el bloque del tema del <head>, armado desde
+   brand/brand.json por tools/theme/theme.py. Esta hoja solo los usa.
+
+   Un tablero infinito y VACIO. Las piezas se ponen donde uno quiere, se
+   arrastran con el mouse, y el tablero se recorre arrastrando el fondo y se
+   acerca con la rueda. Las flechas del teclado lo recorren tarjeta por
+   tarjeta; fuera de eso no hay paradas ni foco forzado.
+
+   MODELO DE MUNDO. Espacio de coordenadas fijo + una camara que lo escala con
+   transform. El px absoluto ES la unidad correcta: la camara hace el escalado.
+
+   LA REGLA: adentro del mundo, PROHIBIDO el vw/vh. Mediria contra el viewport
+   y daria doble escalado. El chrome, que vive en espacio de pantalla, si puede.
+
+   NO HAY LOD. En un tablero el contenido esta siempre: te acercas a leerlo.
+   ========================================================================= */
+
+:root {
+  /* El ambar no es de la marca: es el resaltador de las anotaciones a mano,
+     de la etiqueta de datos de ejemplo y de la guia de ensayo. Se cambia aca. */
+  --ambar:       #E8B84B;
+  --ambar-rgb:   232, 184, 75;
+
+  /* Filos, calculados con los colores de la marca. */
+  --hairline:     rgba(var(--text-rgb), 0.10);
+  --hairline-ink: rgba(var(--ink-rgb), 0.16);
+
+  /* Radios en unidades de mundo. En el motor del deck son clamp() con vw:
+     adentro del mundo eso los ata al viewport Y los multiplica por la camara. */
+  --radius:    22px;
+  --radius-sm: 16px;
+
+  --t-reveal: 460ms;
+  --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --cam-x: 0;
+  --cam-y: 0;
+  --cam-s: 1;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--deep);
+  font-family: var(--f-body), sans-serif;
+  -webkit-user-select: none; user-select: none;
+}
+
+/* =========================================================================
+   1. TABLERO Y MUNDO
+   Un punto de mundo (wx,wy) cae en pantalla en (wx*s + tx, wy*s + ty).
+   ========================================================================= */
+
+.tablero {
+  position: fixed; inset: 0; overflow: hidden;
+  background: var(--deep);
+  cursor: grab;
+  touch-action: none;
+}
+.tablero.paneando { cursor: grabbing; }
+
+.mundo {
+  position: absolute; top: 0; left: 0; width: 0; height: 0;
+  transform-origin: 0 0;
+  transform: translate(calc(var(--cam-x) * 1px), calc(var(--cam-y) * 1px)) scale(var(--cam-s));
+  z-index: 1;
+}
+/* NO poner will-change: transform fijo aca: promover la capa hace que Chrome
+   rasterice una sola vez y estire el bitmap, y el texto sale BORROSO durante
+   el zoom. Sin promover re-rasteriza cada frame y queda nitido. */
+
+/* Atmosfera: en espacio de pantalla y DETRAS del mundo. Pintada encima, su
+   degradado oscuro ensucia las tarjetas claras. */
+.tablero::after {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -8%, rgba(var(--accent-rgb), 0.10) 0%, transparent 55%),
+    radial-gradient(100% 100% at 50% 118%, rgba(0, 0, 0, 0.55) 0%, transparent 62%);
+}
+
+/* La grilla del tablero: se dibuja en pantalla pero se mueve y escala con la
+   camara via las custom properties, asi que se siente parte del mundo sin
+   estar adentro de la capa transformada (que es lo que haria moire). */
+.tablero::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(var(--text-soft-rgb), 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--text-soft-rgb), 0.05) 1px, transparent 1px);
+  background-size: calc(80px * var(--cam-s)) calc(80px * var(--cam-s));
+  background-position: calc(var(--cam-x) * 1px) calc(var(--cam-y) * 1px);
+}
+
+/* =========================================================================
+   2. TARJETA
+   Posicion libre (left/top de mundo) y ANCHO declarado. El alto lo da el
+   contenido. Plana: sin sombra proyectada, que es lo que janquea el zoom.
+   ========================================================================= */
+
+.tarjeta {
+  position: absolute;
+  display: flex; flex-direction: column; gap: 40px;
+  padding: 72px;
+  border-radius: var(--radius);
+  background: var(--elevated);
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(var(--text-rgb), 0.04);
+  color: var(--text);
+  cursor: grab;
+  transition: border-color 180ms linear;
+}
+.tarjeta:hover  { border-color: rgba(var(--text-rgb), 0.20); }
+.tarjeta.movida { cursor: grabbing; border-color: rgba(var(--accent-rgb), 0.6); z-index: 50; }
+
+.tarjeta.desnuda { background: none; border-color: transparent; box-shadow: none; padding: 48px; }
+.tarjeta.desnuda:hover { border-color: var(--hairline); }
+
+.tarjeta.crema { background: var(--cream); color: var(--ink); border-color: var(--hairline-ink); }
+.tarjeta.crema .t-eyebrow   { color: var(--accent-deep); }
+.tarjeta.crema .t-lead,
+.tarjeta.crema .t-caption,
+.tarjeta.crema .t-body-soft { color: var(--ink-soft); }
+.tarjeta.crema .rule        { background: var(--accent-deep); }
+.tarjeta.crema .enfasis     { color: var(--accent-deep); }
+.tarjeta.crema .b-item,
+.tarjeta.crema .b-destacado { background: rgba(var(--ink-rgb), 0.04); border-color: var(--hairline-ink); }
+.tarjeta.crema .fila        { border-color: var(--hairline-ink); }
+.tarjeta.crema .clave       { color: var(--accent-deep); }
+.tarjeta.crema .valor,
+.tarjeta.crema .b-item .titulo { color: var(--ink); }
+.tarjeta.crema .b-item .bajada { color: var(--ink-soft); }
+.tarjeta.crema .b-chapa .texto { color: var(--accent-deep); }
+.tarjeta.crema .b-chapa .punto { background: var(--accent-deep); }
+/* `numeros` sobre crema: la cifra de la derecha es color crema por default
+   (ver .b-numeros .col.alt .cifra) y sobre esta superficie desaparece. El
+   filo divisorio tiene el mismo problema. Sin esto, una comparativa de dos
+   cifras muestra una sola. */
+.tarjeta.crema .b-numeros .cifra         { color: var(--accent-deep); }
+.tarjeta.crema .b-numeros .col.alt .cifra { color: var(--ink); }
+.tarjeta.crema .b-numeros .filo          { background: var(--hairline-ink); }
+.tarjeta.crema .b-numeros .rotulo,
+.tarjeta.crema .b-numeros .pie           { color: var(--ink-soft); }
+
+.marca-logo {
+  position: absolute; z-index: 0; pointer-events: none;
+  width: 520px; height: auto; opacity: 0.05;
+  right: -80px; bottom: -80px;
+}
+
+/* =========================================================================
+   3. ESCALA TIPOGRAFICA — en unidades de mundo
+   Son los numeros de la tabla de sistema-visual.md de armar-presentacion-yt.
+   Esa tabla describe una escala de MUNDO: el motor fluido del deck nunca los
+   alcanza porque topea antes con clamp(). Aca si.
+   ========================================================================= */
+
+.t-display { font-family: var(--f-titles), sans-serif; font-weight: 900; font-size: 132px; line-height: 1.02; letter-spacing: -0.02em; }
+.t-h1      { font-family: var(--f-titles), sans-serif; font-weight: 800; font-size: 88px;  line-height: 1.08; letter-spacing: -0.015em; }
+.t-h2      { font-family: var(--f-titles), sans-serif; font-weight: 800; font-size: 56px;  line-height: 1.15; letter-spacing: -0.01em; }
+.t-h3      { font-family: var(--f-titles), sans-serif; font-weight: 700; font-size: 40px;  line-height: 1.2; }
+.t-lead    { font-family: var(--f-body), sans-serif; font-weight: 400; font-size: 38px; line-height: 1.4;  color: var(--cream); }
+.t-body    { font-family: var(--f-body), sans-serif; font-weight: 400; font-size: 32px; line-height: 1.5; }
+.t-caption { font-family: var(--f-body), sans-serif; font-weight: 500; font-size: 24px; line-height: 1.4; color: var(--text-soft); }
+.t-eyebrow { font-family: var(--f-titles), sans-serif; font-weight: 800; font-size: 20px; text-transform: uppercase; letter-spacing: 0.18em; color: var(--accent); }
+.t-mono    { font-family: var(--f-mono), monospace; font-weight: 500; font-size: 30px; line-height: 1.5; }
+
+.enfasis { font-family: var(--f-emphasis), serif; font-style: italic; font-weight: 400; font-size: 1.06em; letter-spacing: 0; color: var(--cream); }
+.enfasis.coral { color: var(--danger); }
+.enfasis.teal  { color: var(--accent); }
+.enfasis.ambar { color: var(--ambar); }
+
+.t-body-soft { color: var(--text-soft); }
+.c-accent { color: var(--accent); }
+.c-cream  { color: var(--cream); }
+.c-danger { color: var(--danger); }
+
+.figure    { font-family: var(--f-titles), sans-serif; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; color: var(--accent); line-height: 0.88; }
+.figure-md { font-size: 96px; }
+.figure-lg { font-size: 160px; }
+
+.rule { width: 64px; height: 3px; background: var(--accent); border-radius: 2px; flex-shrink: 0; }
+
+/* =========================================================================
+   4. BLOQUES — el vocabulario de adentro de una tarjeta
+   ========================================================================= */
+
+.b-chapa { display: flex; align-items: center; gap: 16px; }
+.b-chapa .punto { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+.b-chapa .texto {
+  font-family: var(--f-mono), monospace; font-size: 24px; font-weight: 500;
+  letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent);
+}
+
+.b-titular { display: flex; flex-direction: column; gap: 20px; }
+/* Lineas con casillero: una caja vacia al lado de cada linea, para completar. */
+.b-casilleros { gap: 26px; }
+.linea-casillero { display: flex; align-items: flex-start; gap: 24px; }
+.linea-casillero .casillero { flex-shrink: 0; width: 40px; height: 40px; margin-top: 3px; border: 2.5px solid var(--text-soft); border-radius: 8px; }
+.tarjeta.crema .linea-casillero .casillero { border-color: var(--ink-soft); }
+.b-parrafo { max-width: 1500px; }
+
+/* La frase que no se puede perder: filo de color a la izquierda. */
+.b-destacado {
+  padding: 36px 44px; border-radius: var(--radius-sm);
+  background: rgba(var(--text-rgb), 0.04);
+  border: 1px solid var(--hairline);
+  border-left: 6px solid var(--accent);
+}
+.b-destacado.coral { border-left-color: var(--danger); background: rgba(var(--danger-rgb), 0.06); border-color: rgba(var(--danger-rgb), 0.22); }
+.b-destacado.arena { border-left-color: var(--cream); background: rgba(var(--cream-rgb), 0.05); }
+.b-destacado b { font-weight: 600; color: var(--text); }
+
+.b-grilla { display: grid; gap: 28px; }
+.b-grilla.c2 { grid-template-columns: repeat(2, 1fr); }
+.b-grilla.c3 { grid-template-columns: repeat(3, 1fr); }
+
+.b-item {
+  padding: 36px; border-radius: var(--radius-sm);
+  background: rgba(var(--text-rgb), 0.035);
+  border: 1px solid var(--hairline);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.b-item .num {
+  font-family: var(--f-mono), monospace; font-size: 22px; font-weight: 700;
+  letter-spacing: 0.18em; color: var(--accent);
+}
+.b-item .titulo { font-family: var(--f-titles), sans-serif; font-weight: 700; font-size: 40px; line-height: 1.2; }
+.b-item .bajada { font-family: var(--f-body), sans-serif; font-size: 28px; line-height: 1.45; color: var(--text-soft); }
+
+/* El item que cierra la grilla y lleva el peso: ocupa la fila entera. */
+.b-item.foco {
+  grid-column: 1 / -1;
+  background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.13) 0%, rgba(var(--accent-dim-rgb), 0.20) 100%);
+  border-color: rgba(var(--accent-rgb), 0.45);
+  align-items: center; text-align: center;
+}
+.b-item.foco .titulo { font-size: 44px; }
+
+/* Dos numeros enfrentados. El momento de pago de un tablero: la comparacion
+   que se lee de un golpe sin leer nada mas. */
+.b-numeros { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 56px; align-items: start; }
+.b-numeros .filo { background: var(--hairline); align-self: stretch; }
+.b-numeros .col { display: flex; flex-direction: column; gap: 18px; align-items: center; text-align: center; }
+.b-numeros .rotulo {
+  font-family: var(--f-mono), monospace; font-size: 24px; font-weight: 500;
+  letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-soft);
+}
+.b-numeros .cifra { font-family: var(--f-titles), sans-serif; font-weight: 900; font-size: 150px; line-height: 0.9; letter-spacing: -0.04em; color: var(--accent); }
+.b-numeros .col.alt .cifra { color: var(--cream); }
+.b-numeros .pie { font-family: var(--f-body), sans-serif; font-size: 30px; line-height: 1.35; color: var(--text-soft); }
+
+.b-tabla { display: flex; flex-direction: column; }
+.b-tabla .fila {
+  display: grid; grid-template-columns: minmax(240px, 0.4fr) 1fr; gap: 40px;
+  padding: 24px 0; border-bottom: 1px solid var(--hairline); align-items: baseline;
+}
+.b-tabla .fila:last-child { border-bottom: none; }
+.b-tabla .clave { font-family: var(--f-mono), monospace; font-size: 28px; color: var(--cream); letter-spacing: 0.02em; }
+.b-tabla .valor { font-family: var(--f-body), sans-serif; font-size: 32px; line-height: 1.4; color: var(--text); }
+
+.icon { width: 60px; height: 60px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon-lg { width: 92px; height: 92px; stroke-width: 1.5; }
+.icon-accent { color: var(--accent); }
+/* Los colores de marca vienen DENTRO del SVG: nada de currentColor aca. */
+.logo    { width: 54px; height: 54px; flex-shrink: 0; }
+.logo-lg { width: 86px; height: 86px; }
+.logo-row { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+
+/* =========================================================================
+   4b. VISUAL BLOCKS
+   The same language as the deck: dark surfaces, the brand accent for
+   structure, cream, danger (coral) and ambar as support. Geometry that depends on the number of
+   items (pyramid layers, radial nodes) is computed by the builder in world
+   px; this section only paints it. No literal colours: every rgba is a
+   tint of a theme variable, rgba(var(--accent-rgb), a).
+   ========================================================================= */
+
+/* ---- grilla: icon instead of the number ---- */
+.b-item .icono { width: 56px; height: 56px; color: var(--accent); }
+.tarjeta.crema .b-item .icono { color: var(--accent-deep); }
+
+/* ---- cifra: the scale contrast ---- */
+.b-cifra { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.b-cifra .valor {
+  font-family: var(--f-titles), sans-serif; font-weight: 900; font-size: 176px; line-height: 0.86;
+  letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--accent);
+}
+.b-cifra .rotulo {
+  font-family: var(--f-mono), monospace; font-size: 24px; font-weight: 500; line-height: 1.4;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-soft);
+}
+.b-cifra.coral .valor { color: var(--danger); }
+.b-cifra.arena .valor { color: var(--cream); }
+.b-cifra.ambar .valor { color: var(--ambar); }
+/* Consecutive cifras: one row, split by hairlines like `numeros`. */
+.b-cifras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.b-cifras .b-cifra { padding: 4px 44px; border-left: 1px solid var(--hairline); }
+.b-cifras .b-cifra:first-child { padding-left: 0; border-left: none; }
+.b-cifras .b-cifra .valor { font-size: 150px; }
+.tarjeta.crema .b-cifra .valor       { color: var(--accent-deep); }
+.tarjeta.crema .b-cifra.coral .valor { color: var(--danger); }
+.tarjeta.crema .b-cifra.arena .valor { color: var(--ink); }
+.tarjeta.crema .b-cifra.ambar .valor { color: var(--ambar); }
+.tarjeta.crema .b-cifra .rotulo      { color: var(--ink-soft); }
+.tarjeta.crema .b-cifras .b-cifra    { border-color: var(--hairline-ink); }
+
+/* ---- piramide ---- */
+.b-piramide { position: relative; align-self: center; flex-shrink: 0; }
+.b-piramide.compacta { align-self: flex-start; }
+.b-piramide .capa { position: absolute; }
+.capa-forma { position: absolute; left: 0; top: 0; overflow: visible; }
+/* Shaded from the top down: the summit carries the most light. */
+.capa-forma polygon {
+  fill: rgba(var(--accent-rgb), calc(0.30 - var(--k, 0) * 0.17));
+  stroke: rgba(var(--accent-rgb), 0.55); stroke-width: 1.5; stroke-linejoin: round;
+}
+.capa-texto {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  text-align: center;
+}
+.capa-linea { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+.capa .num { font-family: var(--f-mono), monospace; font-size: 22px; font-weight: 700; letter-spacing: 0.12em; color: var(--accent); }
+.capa .capa-icono { width: 40px; height: 40px; color: var(--accent); }
+.capa .nombre { font-family: var(--f-titles), sans-serif; font-weight: 700; font-size: 34px; line-height: 1.15; color: var(--text); }
+.capa .bajada { font-family: var(--f-body), sans-serif; font-size: 24px; line-height: 1.35; white-space: nowrap; color: var(--cream); }
+.b-piramide.compacta .capa-linea { gap: 8px; }
+.b-piramide.compacta .capa .num { font-size: 15px; letter-spacing: 0.06em; }
+.b-piramide.compacta .capa .nombre { font-size: 17px; }
+
+/* Focus: one layer lit in the accent, the rest switched off. */
+.capa.foco .capa-forma polygon { fill: var(--accent); stroke: var(--accent); }
+.capa.foco .num,
+.capa.foco .nombre,
+.capa.foco .capa-icono { color: var(--ink); }
+.capa.foco .bajada     { color: var(--accent-dim); }
+.con-foco .capa:not(.foco) .capa-forma polygon { fill: rgba(var(--text-rgb), 0.03); stroke: rgba(var(--text-rgb), 0.14); }
+.con-foco .capa:not(.foco) .num,
+.con-foco .capa:not(.foco) .capa-icono,
+.con-foco .capa:not(.foco) .bajada { color: var(--text-subtle); }
+.con-foco .capa:not(.foco) .nombre { color: var(--text-soft); }
+
+/* The dashed frame and its handwritten label, in the annotation voice. */
+.pir-marco { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.pir-marco polygon { fill: none; stroke: var(--ambar); stroke-width: 3; stroke-dasharray: 14 12; stroke-linecap: round; stroke-linejoin: round; }
+.pir-marco-rotulo {
+  position: absolute; right: 0; width: max-content; max-width: 340px;
+  font-family: 'Caveat', cursive; font-weight: 600; font-size: 44px; line-height: 1.05;
+  white-space: pre-wrap; text-align: right; color: var(--ambar);
+}
+/* The summit: a label above the apex, tied to it by a short line. */
+.pir-cima { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.pir-cima span {
+  font-family: var(--f-titles), sans-serif; font-weight: 800; font-size: 22px; line-height: 1.3;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--cream); text-align: center; max-width: 520px;
+}
+.pir-cima::after { content: ''; flex: 1; width: 2px; border-radius: 2px; background: linear-gradient(rgba(var(--cream-rgb), 0.6), rgba(var(--cream-rgb), 0.1)); }
+
+.tarjeta.crema .capa-forma polygon { fill: rgba(var(--accent-deep-rgb), calc(0.26 - var(--k, 0) * 0.16)); stroke: rgba(var(--accent-deep-rgb), 0.6); }
+.tarjeta.crema .capa .num,
+.tarjeta.crema .capa .capa-icono { color: var(--accent-deep); }
+.tarjeta.crema .capa .nombre { color: var(--ink); }
+.tarjeta.crema .capa .bajada { color: var(--ink-soft); }
+.tarjeta.crema .capa.foco .capa-forma polygon { fill: var(--accent); stroke: var(--accent-deep); }
+.tarjeta.crema .capa.foco .num,
+.tarjeta.crema .capa.foco .nombre,
+.tarjeta.crema .capa.foco .capa-icono { color: var(--ink); }
+.tarjeta.crema .capa.foco .bajada { color: var(--accent-dim); }
+.tarjeta.crema .con-foco .capa:not(.foco) .capa-forma polygon { fill: rgba(var(--ink-rgb), 0.04); stroke: var(--hairline-ink); }
+.tarjeta.crema .con-foco .capa:not(.foco) .num,
+.tarjeta.crema .con-foco .capa:not(.foco) .capa-icono,
+.tarjeta.crema .con-foco .capa:not(.foco) .bajada,
+.tarjeta.crema .con-foco .capa:not(.foco) .nombre { color: var(--ink-soft); }
+.tarjeta.crema .pir-marco polygon { stroke: var(--ink-soft); }
+.tarjeta.crema .pir-marco-rotulo { color: var(--ink-soft); }
+.tarjeta.crema .pir-cima span { color: var(--ink); }
+.tarjeta.crema .pir-cima::after { background: linear-gradient(rgba(var(--ink-rgb), 0.5), rgba(var(--ink-rgb), 0.08)); }
+
+/* ---- radial ---- */
+.b-radial { position: relative; width: 100%; flex-shrink: 0; }
+.rad-lineas { position: absolute; left: 50%; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.rad-lineas line { stroke: rgba(var(--accent-rgb), 0.55); stroke-width: 3; stroke-linecap: round; }
+.rad-lineas line.foco { stroke: var(--cream); }
+.rad-centro {
+  position: absolute; left: 50%; width: 240px; height: 240px; transform: translate(-50%, -50%);
+  border-radius: 50%; padding: 30px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center;
+  background: radial-gradient(circle at 50% 28%, rgba(var(--accent-rgb), 0.30) 0%, rgba(var(--accent-dim-rgb), 0.55) 100%), var(--elevated);
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 16px rgba(var(--accent-rgb), 0.07), 0 0 0 34px rgba(var(--accent-rgb), 0.035);
+}
+.rad-centro .rad-icono { width: 54px; height: 54px; color: var(--accent); }
+.rad-centro .titulo { font-family: var(--f-titles), sans-serif; font-weight: 800; font-size: 30px; line-height: 1.15; color: var(--text); }
+.rad-nodo {
+  position: absolute; width: 280px; transform: translate(-50%, -50%);
+  padding: 26px 24px; border-radius: var(--radius-sm);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+  background: linear-gradient(rgba(var(--text-rgb), 0.04), rgba(var(--text-rgb), 0.04)), var(--elevated);
+  border: 1px solid rgba(var(--text-rgb), 0.14);
+}
+.rad-nodo .rad-icono { width: 44px; height: 44px; color: var(--accent); }
+.rad-nodo .titulo { font-family: var(--f-titles), sans-serif; font-weight: 700; font-size: 28px; line-height: 1.2; color: var(--text); }
+.rad-nodo .bajada { font-family: var(--f-body), sans-serif; font-size: 22px; line-height: 1.4; color: var(--text-soft); }
+.rad-nodo.foco {
+  background: linear-gradient(rgba(var(--cream-rgb), 0.09), rgba(var(--cream-rgb), 0.09)), var(--elevated);
+  border: 2px solid var(--cream);
+}
+.rad-nodo.foco .rad-icono { color: var(--cream); }
+.rad-nodo.foco .bajada { color: var(--cream); }
+
+.tarjeta.crema .rad-lineas line { stroke: rgba(var(--accent-deep-rgb), 0.6); }
+.tarjeta.crema .rad-lineas line.foco { stroke: var(--ink); }
+.tarjeta.crema .rad-nodo { background: linear-gradient(rgba(var(--ink-rgb), 0.04), rgba(var(--ink-rgb), 0.04)), var(--cream); border-color: var(--hairline-ink); }
+.tarjeta.crema .rad-nodo .titulo { color: var(--ink); }
+.tarjeta.crema .rad-nodo .bajada { color: var(--ink-soft); }
+.tarjeta.crema .rad-nodo .rad-icono { color: var(--accent-deep); }
+.tarjeta.crema .rad-nodo.foco { background: linear-gradient(rgba(var(--ink-rgb), 0.09), rgba(var(--ink-rgb), 0.09)), var(--cream); border-color: var(--ink); }
+.tarjeta.crema .rad-nodo.foco .rad-icono { color: var(--ink); }
+
+/* ---- flujo ---- */
+.b-flujo { display: flex; align-items: stretch; --flecha: 64px; }
+.flujo-paso {
+  flex: 0 0 calc((100% - (var(--s) - 1) * var(--flecha)) / var(--s)); min-width: 0;
+  padding: 34px 32px; border-radius: var(--radius-sm);
+  background: rgba(var(--text-rgb), 0.035); border: 1px solid var(--hairline);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.flujo-paso .paso-icono { width: 52px; height: 52px; color: var(--accent); }
+.flujo-paso .num { font-family: var(--f-mono), monospace; font-size: 22px; font-weight: 700; letter-spacing: 0.18em; color: var(--accent); }
+.flujo-paso .titulo { font-family: var(--f-titles), sans-serif; font-weight: 700; font-size: 34px; line-height: 1.2; color: var(--text); }
+.flujo-paso .bajada { font-family: var(--f-body), sans-serif; font-size: 26px; line-height: 1.45; color: var(--text-soft); }
+.flujo-paso .bajada b { font-weight: 600; color: var(--text); }
+/* Four slots leave about 260px per box: one step down in type and air. */
+.b-flujo.c4 { --flecha: 56px; }
+.b-flujo.c4 .flujo-paso { padding: 30px 26px; }
+.b-flujo.c4 .flujo-paso .titulo { font-size: 29px; }
+.b-flujo.c4 .flujo-paso .bajada { font-size: 24px; }
+.flujo-flecha { flex: 0 0 var(--flecha); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+.flujo-flecha svg { width: 52px; height: 24px; overflow: visible; }
+.flujo-flecha path { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; }
+.flujo-flecha polygon { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+/* What comes next: dashed and switched off. */
+.flujo-flecha.futuro { color: var(--text-subtle); }
+.flujo-flecha.futuro path { stroke-dasharray: 5 7; }
+.flujo-paso.futuro { background: none; border: 2px dashed rgba(var(--text-rgb), 0.22); }
+.flujo-paso.futuro .paso-icono,
+.flujo-paso.futuro .num { color: var(--text-subtle); }
+.flujo-paso.futuro .titulo { color: var(--text-soft); }
+.flujo-paso.futuro .bajada { color: var(--text-subtle); }
+
+.tarjeta.crema .flujo-paso { background: rgba(var(--ink-rgb), 0.04); border-color: var(--hairline-ink); }
+.tarjeta.crema .flujo-paso .titulo { color: var(--ink); }
+.tarjeta.crema .flujo-paso .bajada { color: var(--ink-soft); }
+.tarjeta.crema .flujo-paso .paso-icono,
+.tarjeta.crema .flujo-paso .num,
+.tarjeta.crema .flujo-flecha { color: var(--accent-deep); }
+.tarjeta.crema .flujo-paso.futuro { background: none; border-color: rgba(var(--ink-rgb), 0.25); }
+.tarjeta.crema .flujo-paso.futuro .titulo,
+.tarjeta.crema .flujo-paso.futuro .bajada,
+.tarjeta.crema .flujo-paso.futuro .paso-icono,
+.tarjeta.crema .flujo-paso.futuro .num,
+.tarjeta.crema .flujo-flecha.futuro { color: var(--ink-soft); }
+/* Focus: the lit steps in the accent, the rest switched off. The same
+   language as the focus of the pyramid. */
+.flujo-paso.foco { background: var(--accent); border-color: var(--accent); }
+.flujo-paso.foco .num,
+.flujo-paso.foco .titulo,
+.flujo-paso.foco .paso-icono { color: var(--ink); }
+.flujo-paso.foco .bajada { color: var(--accent-dim); }
+.con-foco .flujo-paso:not(.foco) { background: rgba(var(--text-rgb), 0.03); border-color: rgba(var(--text-rgb), 0.12); }
+.con-foco .flujo-paso:not(.foco) .num,
+.con-foco .flujo-paso:not(.foco) .paso-icono,
+.con-foco .flujo-paso:not(.foco) .bajada { color: var(--text-subtle); }
+.con-foco .flujo-paso:not(.foco) .titulo { color: var(--text-soft); }
+.b-flujo.con-foco .flujo-flecha { color: var(--text-subtle); }
+.tarjeta.crema .flujo-paso.foco { background: var(--accent); border-color: var(--accent-deep); }
+.tarjeta.crema .flujo-paso.foco .num,
+.tarjeta.crema .flujo-paso.foco .paso-icono { color: var(--ink); }
+.tarjeta.crema .con-foco .flujo-paso:not(.foco) { background: rgba(var(--ink-rgb), 0.03); border-color: var(--hairline-ink); }
+.tarjeta.crema .con-foco .flujo-paso:not(.foco) .titulo,
+.tarjeta.crema .con-foco .flujo-paso:not(.foco) .num { color: var(--ink-soft); }
+/* Compact: the "you are here" strip. Number and title on one line. */
+.b-flujo.compacta { --flecha: 34px; }
+.b-flujo.compacta .flujo-paso { flex-direction: row; align-items: baseline; gap: 10px; padding: 13px 18px; border-radius: 12px; }
+.b-flujo.compacta .flujo-paso .num { font-size: 15px; letter-spacing: 0.08em; }
+.b-flujo.compacta .flujo-paso .titulo { font-size: 20px; line-height: 1.2; white-space: nowrap; }
+.b-flujo.compacta .flujo-flecha svg { width: 26px; height: 12px; }
+
+/* ---- convergencia ---- */
+.b-convergencia { display: flex; flex-direction: column; }
+/* The 8% gap is what puts the origin centres at 23% and 77%: the arrows in
+   the builder are drawn for exactly that. */
+.conv-origenes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8%; }
+/* Three origins: three columns with a 5% gap, centres at 15%, 50% and 85%,
+   where the builder draws the arrows. */
+.b-convergencia.tres .conv-origenes { grid-template-columns: repeat(3, 1fr); column-gap: 5%; }
+.conv-origen, .conv-destino {
+  padding: 34px 36px; border-radius: var(--radius-sm);
+  background: rgba(var(--text-rgb), 0.035); border: 1px solid var(--hairline);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.b-convergencia .conv-icono { width: 52px; height: 52px; color: var(--accent); }
+.b-convergencia .titulo { font-family: var(--f-titles), sans-serif; font-weight: 700; font-size: 36px; line-height: 1.2; color: var(--text); }
+.b-convergencia .bajada { font-family: var(--f-body), sans-serif; font-size: 26px; line-height: 1.45; color: var(--text-soft); }
+.b-convergencia .bajada b { font-weight: 600; color: var(--text); }
+/* Islands: loose pills with an empty port, nothing plugged in. */
+.conv-chips { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 22px 26px; margin-top: 12px; padding-bottom: 12px; }
+.conv-chip {
+  display: inline-flex; align-items: center; gap: 12px; padding: 10px 22px 10px 18px; border-radius: 999px;
+  background: rgba(var(--text-rgb), 0.04); border: 1px solid rgba(var(--text-rgb), 0.16);
+  font-family: var(--f-mono), monospace; font-size: 21px; font-weight: 500; color: var(--cream);
+}
+.conv-chip i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--text-subtle); flex-shrink: 0; }
+.conv-chip:nth-child(2n) { transform: translateY(12px); }
+.conv-chip:nth-child(3n) { transform: translateY(-4px); }
+.conv-flechas { display: block; width: 100%; height: auto; overflow: visible; }
+.conv-flechas path { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.conv-flechas polygon { fill: var(--accent); }
+.conv-destino {
+  align-self: center; width: 54%; align-items: center; text-align: center;
+  background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.13) 0%, rgba(var(--accent-dim-rgb), 0.20) 100%);
+  border-color: rgba(var(--accent-rgb), 0.45);
+}
+.b-convergencia.coral .conv-destino { background: linear-gradient(160deg, rgba(var(--danger-rgb), 0.13) 0%, rgba(var(--danger-rgb), 0.04) 100%); border-color: rgba(var(--danger-rgb), 0.45); }
+.b-convergencia.coral .conv-destino .conv-icono { color: var(--danger); }
+.b-convergencia.coral .conv-flechas path { stroke: var(--danger); }
+.b-convergencia.coral .conv-flechas polygon { fill: var(--danger); }
+.b-convergencia.arena .conv-destino { background: rgba(var(--cream-rgb), 0.06); border-color: rgba(var(--cream-rgb), 0.45); }
+.b-convergencia.arena .conv-destino .conv-icono { color: var(--cream); }
+.b-convergencia.arena .conv-flechas path { stroke: var(--cream); }
+.b-convergencia.arena .conv-flechas polygon { fill: var(--cream); }
+
+.tarjeta.crema .conv-origen { background: rgba(var(--ink-rgb), 0.04); border-color: var(--hairline-ink); }
+.tarjeta.crema .b-convergencia .titulo { color: var(--ink); }
+.tarjeta.crema .b-convergencia .bajada { color: var(--ink-soft); }
+.tarjeta.crema .b-convergencia .conv-icono { color: var(--accent-deep); }
+.tarjeta.crema .conv-chip { background: rgba(var(--ink-rgb), 0.04); border-color: var(--hairline-ink); color: var(--ink); }
+.tarjeta.crema .conv-chip i { border-color: var(--ink-soft); }
+.tarjeta.crema .conv-flechas path { stroke: var(--accent-deep); }
+.tarjeta.crema .conv-flechas polygon { fill: var(--accent-deep); }
+.tarjeta.crema .conv-destino { background: rgba(var(--accent-deep-rgb), 0.10); border-color: rgba(var(--accent-deep-rgb), 0.5); }
+.tarjeta.crema .b-convergencia.coral .conv-destino { background: rgba(var(--danger-rgb), 0.10); border-color: rgba(var(--danger-rgb), 0.55); }
+.tarjeta.crema .b-convergencia.coral .conv-flechas path { stroke: var(--danger); }
+.tarjeta.crema .b-convergencia.coral .conv-flechas polygon { fill: var(--danger); }
+.tarjeta.crema .b-convergencia.arena .conv-destino { background: rgba(var(--ink-rgb), 0.06); border-color: var(--ink); }
+.tarjeta.crema .b-convergencia.arena .conv-flechas path { stroke: var(--ink); }
+.tarjeta.crema .b-convergencia.arena .conv-flechas polygon { fill: var(--ink); }
+.tarjeta.crema .b-convergencia.arena .conv-destino .conv-icono { color: var(--ink); }
+
+/* ---- logos: brand colour inside the SVG, never recoloured ---- */
+.b-logos { display: flex; flex-direction: column; gap: 26px; }
+/* Equal tiles give every logo the same footprint whatever its aspect. */
+.logo-tile {
+  width: 148px; height: 148px; border-radius: 26px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(var(--text-rgb), 0.045); border: 1px solid var(--hairline);
+}
+.logo-tile .logo { width: 78px; height: 78px; }
+/* A logo from a file, usually a wordmark: a wider tile, the logo contained.
+   `claro` is for a dark logo, which on the dark tile would disappear: the
+   tile changes, the logo keeps its colours. */
+.logo-tile.imagen { width: auto; min-width: 148px; padding: 0 34px; }
+.logo-tile .logo-img { display: block; width: auto; height: 64px; max-width: 300px; object-fit: contain; -webkit-user-drag: none; }
+.logo-tile.claro { background: var(--cream); border-color: rgba(var(--cream-rgb), 0.6); }
+.b-logos .pie { font-family: var(--f-body), sans-serif; font-weight: 500; font-size: 26px; line-height: 1.4; color: var(--text-soft); }
+.tarjeta.crema .logo-tile { background: rgba(var(--ink-rgb), 0.04); border-color: var(--hairline-ink); }
+.tarjeta.crema .b-logos .pie { color: var(--ink-soft); }
+
+/* ---- ventana: the deck's ui-ventana chrome, in world px ---- */
+.b-ventana {
+  border-radius: var(--radius); overflow: hidden;
+  background: var(--deep-shade); border: 1px solid var(--hairline);
+  display: flex; flex-direction: column;
+}
+.b-ventana .ui-barra {
+  display: flex; align-items: center; gap: 20px; padding: 20px 26px;
+  border-bottom: 1px solid var(--hairline); background: rgba(var(--text-rgb), 0.022);
+}
+.b-ventana .ui-semaforo { display: flex; gap: 9px; flex-shrink: 0; }
+.b-ventana .ui-semaforo i { width: 13px; height: 13px; border-radius: 50%; background: var(--text-subtle); opacity: 0.4; }
+.b-ventana .ui-titulo { font-family: var(--f-mono), monospace; font-size: 22px; letter-spacing: 0.06em; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The sample-data label: always visible, it is what keeps the screen honest. */
+.b-ventana .ui-etiqueta {
+  margin-left: auto; flex-shrink: 0; padding: 6px 16px; border-radius: 999px;
+  border: 1px dashed rgba(var(--ambar-rgb), 0.6);
+  font-family: var(--f-mono), monospace; font-size: 17px; font-weight: 500;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--ambar);
+}
+.b-ventana .ui-marca { width: 28px; height: 28px; opacity: 0.9; flex-shrink: 0; }
+.v-filas { display: flex; flex-direction: column; padding: 6px 0; }
+.v-fila {
+  display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 26px; align-items: center;
+  padding: 22px 30px; border-bottom: 1px solid var(--hairline);
+}
+.v-fila:last-child { border-bottom: none; }
+.b-ventana.sin-hora .v-fila { grid-template-columns: minmax(0, 1fr) auto; }
+.v-fila .hora { font-family: var(--f-mono), monospace; font-size: 24px; font-variant-numeric: tabular-nums; color: var(--text-subtle); }
+.v-fila .nombre { font-family: var(--f-body), sans-serif; font-weight: 600; font-size: 28px; line-height: 1.3; color: var(--text); }
+.v-fila .detalle { font-family: var(--f-body), sans-serif; font-size: 23px; line-height: 1.4; color: var(--text-soft); margin-top: 2px; }
+.estado {
+  display: inline-flex; align-items: center; gap: 11px; padding: 8px 18px 8px 16px; border-radius: 999px;
+  font-family: var(--f-body), sans-serif; font-weight: 600; font-size: 21px; letter-spacing: 0.02em; white-space: nowrap;
+}
+.estado i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.estado.activa  { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.4); }
+.estado.activa i { background: var(--accent); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.2); }
+.estado.pausada { color: var(--cream); background: rgba(var(--cream-rgb), 0.07); border: 1px solid rgba(var(--cream-rgb), 0.3); }
+.estado.pausada i { border: 2px solid var(--cream); }
+.estado.error   { color: var(--danger); background: rgba(var(--danger-rgb), 0.10); border: 1px solid rgba(var(--danger-rgb), 0.4); }
+.estado.error i { background: var(--danger); }
+/* A state of its own ("hecho", "en curso"): the text comes from the data,
+   the colour from `color`. */
+.estado.propio.teal    { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.4); }
+.estado.propio.teal i  { background: var(--accent); }
+.estado.propio.arena   { color: var(--cream); background: rgba(var(--cream-rgb), 0.07); border: 1px solid rgba(var(--cream-rgb), 0.3); }
+.estado.propio.arena i { background: var(--cream); }
+.estado.propio.coral   { color: var(--danger); background: rgba(var(--danger-rgb), 0.10); border: 1px solid rgba(var(--danger-rgb), 0.4); }
+.estado.propio.coral i { background: var(--danger); }
+.estado.propio.neutro  { color: var(--text-soft); background: rgba(var(--text-rgb), 0.04); border: 1px solid rgba(var(--text-rgb), 0.14); }
+.estado.propio.neutro i { border: 2px solid var(--text-subtle); }
+
+/* =========================================================================
+   4c. MEDIA BLOCKS — imagen y video
+   The real thing, not a drawing: a screen capture embedded in the file and
+   a clip played from disk. Both take the content width of the card, or the
+   `ancho` of the data file, and never overflow the card.
+   ========================================================================= */
+
+.b-imagen, .b-video { display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 100%; align-self: center; }
+.medio-marco {
+  position: relative; overflow: hidden; border-radius: var(--radius-sm);
+  background: var(--deep-shade); border: 1px solid var(--hairline);
+}
+.medio-marco img, .medio-marco video { display: block; width: 100%; height: auto; }
+.medio-marco img { -webkit-user-drag: none; }
+/* A clip has no size until its metadata arrives: 16:9 holds the place. */
+.medio-marco video { aspect-ratio: auto 16 / 9; object-fit: contain; background: #000; }
+.b-video .medio-marco { cursor: pointer; }
+/* The same pill as the label of a ventana, laid over the capture. */
+.medio-etiqueta {
+  position: absolute; top: 18px; right: 18px; padding: 6px 16px; border-radius: 999px;
+  background: rgba(var(--deep-shade-rgb), 0.84); border: 1px dashed rgba(var(--ambar-rgb), 0.6);
+  font-family: var(--f-mono), monospace; font-size: 17px; font-weight: 500;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--ambar);
+}
+.b-imagen .pie, .b-video .pie { font-family: var(--f-body), sans-serif; font-weight: 500; font-size: 26px; line-height: 1.4; color: var(--text-soft); }
+/* Paused: a play badge says it is a clip. Playing: a thin progress line,
+   nothing else on camera. */
+.video-play {
+  position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; transform: translate(-50%, -50%);
+  display: flex; align-items: center; justify-content: center; border-radius: 50%; pointer-events: none;
+  background: rgba(var(--deep-rgb), 0.72); border: 2px solid rgba(var(--accent-rgb), 0.8);
+  transition: opacity 200ms linear;
+}
+.video-play svg { width: 46px; height: 46px; margin-left: 6px; fill: var(--accent); }
+.video-progreso {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 6px; pointer-events: none;
+  background: rgba(var(--text-rgb), 0.10); opacity: 0; transition: opacity 200ms linear;
+}
+.video-progreso i { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(var(--progreso, 0)); }
+.b-video.reproduciendo .video-play { opacity: 0; }
+.b-video.reproduciendo .video-progreso { opacity: 1; }
+.tarjeta.crema .medio-marco { border-color: var(--hairline-ink); }
+.tarjeta.crema .b-imagen .pie,
+.tarjeta.crema .b-video .pie { color: var(--ink-soft); }
+
+/* =========================================================================
+   5. ANOTACIONES — la voz encima del contenido, manuscrita y suelta
+   ========================================================================= */
+
+.anotacion {
+  position: absolute;
+  /* max-content es obligatorio: .mundo mide 0x0 (es solo un ancla de
+     transform), asi que un hijo absoluto sin ancho declarado colapsa y
+     envuelve en CADA PALABRA. Los saltos de linea se ponen a mano con 
+. */
+  width: max-content;
+  font-family: 'Caveat', cursive; font-weight: 500;
+  font-size: 46px; line-height: 1.25;
+  color: var(--accent);
+  white-space: pre-wrap;
+  cursor: grab;
+  padding: 8px 14px; border-radius: 10px;
+  border: 1px solid transparent;
+  transition: border-color 180ms linear;
+  z-index: 3;
+}
+.anotacion:hover  { border-color: var(--hairline); }
+.anotacion.movida { cursor: grabbing; border-color: rgba(var(--accent-rgb), 0.6); z-index: 50; }
+.anotacion.coral  { color: var(--danger); }
+.anotacion.arena  { color: var(--cream); }
+.anotacion.ambar  { color: var(--ambar); }
+.anotacion.grande { font-size: 68px; }
+
+/* =========================================================================
+   6. FLECHAS DIBUJADAS A MANO
+   Sin librerias: el trazo se dibuja DOS veces con las manijas de la bezier
+   apenas movidas al azar, con semilla fija por flecha. Da el temblor de un
+   trazo a mano sin sumar una dependencia de red.
+   ========================================================================= */
+
+.flechas { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
+.trazo { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 5; }
+.trazo.pasada-2 { opacity: 0.5; stroke-width: 3.5; }
+.trazo.teal  { stroke: var(--accent); }
+.trazo.coral { stroke: var(--danger); }
+.trazo.arena { stroke: var(--cream); }
+.trazo.ambar { stroke: var(--ambar); }
+.punta { stroke: none; }
+/* trazo_minimo: al alejar la camara, las flechas no bajan de ese grosor en
+   pantalla, y la punta crece con un borde de su color. Asi el mapa entero
+   (0) de un tablero largo se lee como un recorrido. De cerca no cambia nada. */
+.flechas.trazo-minimo .trazo { stroke-width: max(5px, calc(var(--trazo-min) * 1px / var(--cam-s))); }
+.flechas.trazo-minimo .trazo.pasada-2 { stroke-width: max(3.5px, calc(var(--trazo-min) * 0.7px / var(--cam-s))); }
+.flechas.trazo-minimo .punta { stroke-width: max(0px, calc(var(--trazo-min) * 2.5px / var(--cam-s) - 12px)); stroke-linejoin: round; }
+.flechas.trazo-minimo .punta.teal  { stroke: var(--accent); }
+.flechas.trazo-minimo .punta.coral { stroke: var(--danger); }
+.flechas.trazo-minimo .punta.arena { stroke: var(--cream); }
+.flechas.trazo-minimo .punta.ambar { stroke: var(--ambar); }
+.punta.teal  { fill: var(--accent); }
+.punta.coral { fill: var(--danger); }
+.punta.arena { fill: var(--cream); }
+.punta.ambar { fill: var(--ambar); }
+
+/* =========================================================================
+   7. CHROME — espacio de PANTALLA
+   ========================================================================= */
+
+#hint {
+  position: fixed; bottom: 14px; left: 18px; z-index: 99;
+  font-family: var(--f-body), sans-serif; font-size: 11px;
+  color: rgba(var(--text-subtle-rgb), 0.55);
+}
+#zoom {
+  position: fixed; bottom: 14px; right: 18px; z-index: 99;
+  font-family: var(--f-mono), monospace; font-size: 11px; color: var(--text-subtle);
+}
+/* Desde la primera flecha del recorrido, la pantalla queda limpia para grabar. */
+body.en-recorrido #hint,
+body.en-recorrido #zoom { opacity: 0; transition: opacity 300ms linear; }
+#aviso {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+  z-index: 101; opacity: 0; pointer-events: none;
+  padding: 8px 20px; border-radius: 999px;
+  background: rgba(var(--accent-dim-rgb), 0.6); border: 1px solid rgba(var(--accent-rgb), 0.5);
+  font-family: var(--f-titles), sans-serif; font-size: 11px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent);
+  transition: opacity 200ms linear;
+}
+#aviso.visible { opacity: 1; }
+/* La guia de ensayo (G): el contorno del area segura y el paso del
+   recorrido. La crea el motor al prenderla; al abrir el tablero no existe. */
+#guia {
+  position: fixed; z-index: 98; pointer-events: none;
+  border: 2px dashed rgba(var(--ambar-rgb), 0.7); border-radius: 6px;
+}
+#guia span {
+  position: absolute; top: 10px; left: 12px;
+  font-family: var(--f-mono), monospace; font-size: 12px; color: var(--ambar);
+}
+
+/* =========================================================================
+   8. ENTRADA — una sola pasada al abrir
+   ========================================================================= */
+
+.reveal { opacity: 0; transform: translateY(14px); }
+.listo .reveal { animation: revealUp var(--t-reveal) var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 60ms + 100ms); }
+@keyframes revealUp { to { opacity: 1; transform: translateY(0); } }
+
+/* Inside a visual block the parts arrive in order after the block itself.
+   Every delay hangs off the block's --i, so the cascade of the card holds. */
+.b-piramide .capa { opacity: 0; transform: translateY(26px) scale(0.96); transform-origin: 50% 100%; }
+.listo .b-piramide .capa { animation: capaIn 560ms var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 60ms + 240ms + var(--c, 0) * 150ms); }
+@keyframes capaIn { to { opacity: 1; transform: none; } }
+.pir-marco, .pir-marco-rotulo, .pir-cima { opacity: 0; }
+.listo :is(.pir-marco, .pir-marco-rotulo, .pir-cima) { animation: fadeIn 500ms var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 60ms + 400ms + var(--n, 5) * 150ms); }
+@keyframes fadeIn { to { opacity: 1; } }
+
+.rad-lineas line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.listo .rad-lineas line { animation: lineaIn 700ms var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 60ms + 300ms); }
+@keyframes lineaIn { to { stroke-dashoffset: 0; } }
+.rad-nodo { opacity: 0; scale: 0.92; }
+.listo .rad-nodo { animation: nodoIn 480ms var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 60ms + 500ms + var(--c, 0) * 90ms); }
+@keyframes nodoIn { to { opacity: 1; scale: 1; } }
+
+.flujo-paso, .flujo-flecha { opacity: 0; translate: 0 14px; }
+.listo :is(.flujo-paso, .flujo-flecha) { animation: subirIn 460ms var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 60ms + 200ms + var(--c, 0) * 160ms); }
+.v-fila { opacity: 0; translate: 0 10px; }
+.listo .v-fila { animation: subirIn 420ms var(--ease-reveal) forwards; animation-delay: calc(var(--i, 0) * 60ms + 260ms + var(--c, 0) * 110ms); }
+@keyframes subirIn { to { opacity: 1; translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .b-piramide .capa, .pir-marco, .pir-marco-rotulo, .pir-cima,
+  .rad-nodo, .flujo-paso, .flujo-flecha, .v-fila {
+    opacity: 1 !important; transform: none !important; translate: none !important; scale: none !important; animation: none !important;
+  }
+  .rad-lineas line { stroke-dashoffset: 0 !important; animation: none !important; }
+}

@@ -19,7 +19,7 @@ En `momentos.json`, cada momento dice `llamado: "<PALABRA>"` o `llamado: false`
 Sin `llamado`, el clip toma la palabra por defecto de los clips.
 
 La caja es una tarjeta de vidrio con el lenguaje de las tarjetas de los clips
-(`.tj` de motion/mg_reel.py, con los colores de motor.css): flota sobre la
+(`.tj` de motion/mg_reel.py, con los colores de brand/brand.json): flota sobre la
 pantalla compartida, no tapa la camara ni el subtitulo, y resalta la palabra.
 Se dibuja aca como un PNG con transparencia; `montar.py` la superpone.
 
@@ -44,7 +44,7 @@ sys.path.insert(0, str(AQUI.parent))
 import studio_config  # noqa: E402  brand/: el catalogo de llamados y los colores de la marca
 
 LLAMADOS_JSON = studio_config.CALLOUTS_FILE
-TIPOGRAFIA = AQUI / 'assets' / 'Montserrat-ExtraBold.ttf'
+_NOMBRE_TIPOGRAFIA, TIPOGRAFIA = studio_config.display_font()  # fonts.display_file de brand/brand.json
 
 # Mayusculas y nada mas, de 2 a 12: es lo que se escribe en el comentario. El
 # disparador de GoHighLevel compara el comentario entero («Exact Match»), y en
@@ -436,6 +436,9 @@ def caja_para(frase, palabra, carpeta):
     if colores != COLORES_DE_PARTIDA:
         # Otra paleta en brand/brand.json es otra caja. Con la de partida, la huella de siempre.
         datos['colores'] = {clave: list(valor) for clave, valor in colores.items()}
+    if not studio_config.display_font_is_default():
+        # Otra tipografia en brand/brand.json tambien es otra caja.
+        datos['tipografia'] = _NOMBRE_TIPOGRAFIA
     firma = hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode('utf-8')).hexdigest()[:12]
     ruta = Path(carpeta) / '.edicion' / f'llamado-{firma}.png'
     alto = medidas_de_caja(frase, palabra)['alto']

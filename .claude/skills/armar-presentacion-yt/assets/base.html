@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{TITULO}</title>
+<!-- brand-theme:start -->
+<!-- brand-theme:end -->
+  <style>
+/* ===== EL MOTOR =====
+   Lo pega sincronizar-motor.py desde assets/motor.css: no se escribe a mano.
+   Las marcas de arriba las llena con el tema de brand/brand.json (tipografías
+   y colores como variables CSS). */
+
+/* ===== ESCENAS Y LAYOUTS USADOS EN ESTE DECK =====
+   Pegar solo los bloques CSS de los layouts y las escenas que el deck usa
+   (references/layouts.md y references/escenas.md). No pegar la biblioteca
+   entera. Todo color va con las variables del tema: var(--accent),
+   rgba(var(--accent-rgb), 0.5). */
+  </style>
+</head>
+<body>
+
+<div id="progress-wrap"><div id="progress"></div></div>
+<div id="counter"><span id="cur">1</span> / <span id="tot"></span></div>
+<div id="hint">← → navegar &nbsp;·&nbsp; R repetir animación &nbsp;·&nbsp; F pantalla completa</div>
+
+<!-- ===== SPRITE DE ÍCONOS Y LOGOS =====
+     Pegar aquí solo los <symbol> usados en este deck, copiados de
+     brand/assets/iconos.svg (íconos de trazo, i-*) y brand/assets/logos.svg
+     (logos a color, l-*). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- <symbol id="i-cpu" viewBox="0 0 24 24">...</symbol> -->
+  </defs>
+</svg>
+
+<div class="deck-viewport">
+  <main class="deck-stage" id="deckStage">
+
+    <!-- ===== SLIDES ===== -->
+    <!-- Cada slide: <section class="slide"> ... </section>
+         Superficie oscura (default): agregar <div class="atmos"></div> y <div class="grid-tex"></div>
+         Superficie crema: <section class="slide surface-cream"> sin atmos ni grid-tex -->
+
+  </main>
+</div>
+
+<script>
+/* ===== ISOTIPO =====
+   El isotipo de brand/brand.json como data URI, para que el deck siga siendo
+   un solo archivo. Lo escribe sincronizar-motor.py. Va en la marca de agua
+   (img.marca-logo) y en la barra de las ventanas dibujadas (img.ui-marca).
+   Sin isotipo, esas imágenes se sacan: la slide queda igual, sin hueco. */
+var ISOTIPO = "";
+document.querySelectorAll('.marca-logo, .ui-marca').forEach(function (el) {
+  if (ISOTIPO) { el.src = ISOTIPO; } else { el.remove(); }
+});
+</script>
+
+<script>
+/* ===== EL MOTOR: lo pega sincronizar-motor.py desde assets/motor.js ===== */
+</script>
+</body>
+</html>

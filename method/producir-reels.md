@@ -91,7 +91,7 @@ En `workspace/piezas.json`, todo reel nativo lleva fase `atraccion` y formato `n
 | 6 | Guion | `generar-ig-reel` |
 | 7 | Pedido y pie | `generar-ig-reel` |
 | 8 | Grabar en tanda | — |
-| 9 | Editar | `editar-reel-low` |
+| 9 | Editar | `editar-reel-low`, o `editar-reel-mid` con tarjetas, el texto del gancho y la placa |
 | 10 | Publicar | a mano, desde la app, o con la herramienta de `brand/canales.md` |
 | 11 | Conectar el mensaje directo | a mano, en la herramienta de mensajes |
 | 12 | Medir | a mano, con los números de Instagram |
@@ -201,7 +201,7 @@ tanda: un gancho grabado dos veces es una variación lista para el paso 13.
 
 ### 9. Editar
 
-Con `editar-reel-low`, o a mano en el editor de la persona, con este checklist:
+Con `editar-reel-low` o `editar-reel-mid`, o a mano en el editor de la persona, con este checklist:
 
 - [ ] Sin silencios, sin arranques fallidos y sin repeticiones.
 - [ ] Subtítulos legibles en el celular.

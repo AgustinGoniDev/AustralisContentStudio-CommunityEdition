@@ -27,7 +27,12 @@
   },
   "fonts": {
     "display": "Montserrat ExtraBold",
-    "display_file": "tools/clips/assets/Montserrat-ExtraBold.ttf"
+    "display_file": "tools/clips/assets/Montserrat-ExtraBold.ttf",
+    "titles": "Montserrat",
+    "body": "Inter",
+    "emphasis": "Instrument Serif",
+    "mono": "JetBrains Mono",
+    "files": {}
   },
   "logo": null,
   "isotype": null,

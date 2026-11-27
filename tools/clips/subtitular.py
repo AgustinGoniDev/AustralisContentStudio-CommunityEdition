@@ -59,11 +59,13 @@ AMARILLO = studio_config.ass_color(studio_config.color('highlight', 'subtitles')
 TITULO_FRANJA_TAM = 78
 ESTILO_TITULO_FRANJA = 'TituloFranja'
 
-# La misma del sistema visual del area, para que un clip y una slide se lean
-# como el mismo sistema y no como dos cosas parecidas. No esta instalada en
-# Windows: viaja en `assets/` y `montar.py` se la pasa a libass por --fontsdir.
-# Sin ese fontsdir, libass cae a otra tipografia y NO avisa.
-FUENTE = 'Montserrat ExtraBold'
+# La tipografia de la marca (`fonts.display` y `fonts.display_file` de
+# brand/brand.json), la misma de los subtitulos y las tarjetas, para que un clip
+# y una slide se lean como el mismo sistema. No hace falta instalarla: montar.py
+# le pasa a libass la carpeta del archivo por --fontsdir. Sin ese fontsdir,
+# libass cae a otra tipografia y NO avisa. Con el tema de partida es Montserrat
+# ExtraBold, que viaja en `assets/` con su licencia (OFL.txt).
+FUENTE, ARCHIVO_FUENTE = studio_config.display_font()
 
 # Tres palabras es lo que se lee de un vistazo en vertical sin mover los ojos.
 # Cuatro ya obliga a barrer la linea y se pierde el sincronismo con la voz.

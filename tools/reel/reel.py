@@ -35,17 +35,17 @@ what is particular to the reel, and imports the rest instead of copying it
              mode (--variante), into the variant's folder, with the result of
              the edit written in its variante.json
   fallo      panel mode: the variant marked as failed, with the reason
-  receta     the recipe of a body (receta.py, issue #98): `preparar` chooses the
+  receta     the recipe of a body (receta.py): `preparar` chooses the
              pilot, analyses the body at 1.0x and opens the recipe; `palabras`,
              `ubicar` and `texto` help the body edit write it in seconds of the
              takes; `validar` and `cerrar` check it and close a version; `copiar`
-             gives a variant that did not come out alone its own copy (#99)
+             gives a variant that did not come out alone its own copy
   variante   one variant of a body rendered from its recipe, stage by stage,
              each stage run only when what it reads changed: the preview of the
              body edit, or the delivery (--entregar) from a closed version. A
              delivery with nothing new exits 3 («sin cambios») and writes nothing;
              one the recipe cannot render alone exits 4 and writes why in the
-             variant's state (receta_fallo), for its edit with Claude (#99)
+             variant's state (receta_fallo), for its edit with Claude
 
 THE REEL FORMAT comes from the vertical pieces already in production, not from
 a new measurement:
@@ -68,7 +68,7 @@ the anchors of the graphics) already lives on the fast timeline, and nothing
 has to be retimed. The trailer speeds up after cutting (montar.py); the result
 is the same speech at the same speed.
 
-THE SELLO of a batch variant (sello.py, decision 52) is applied in `fuente`
+THE SELLO of a batch variant (sello.py) is applied in `fuente`
 too, in the same encode: its speed, its colour (saturation and a slight warm
 or cool shift, after the resample) and its base zoom, a smaller crop towards
 the face that keeps the chin where it was, so the subtitle rule still holds.
@@ -84,7 +84,7 @@ the render at -14.2 LUFS with the peak at -1.2 dBTP, and the full test, with 27
 effects, at -16.5 LUFS. `terminar` levels it again with the same two passes
 before the subtitles are burned, and `subs.py quemar` checks the result.
 
-THE MUSIC (decision 53). Commercial songs cannot go into a reel published by
+THE MUSIC. Commercial songs cannot go into a reel published by
 the API: Instagram's library is for personal use and is added in the app, and
 Rights Manager mutes or blocks a match. The tracks come from a library whose
 licence covers a business's own channels, downloaded by the person into
@@ -210,11 +210,11 @@ sys.path.insert(0, str(TOOLS / 'clips'))
 import montar  # noqa: E402  the size, the frame rate and the colour range of the vertical clips
 
 sys.path.insert(0, str(TOOLS / 'dopaminica'))
-import musica  # noqa: E402  dopaminica/musica.py: the music bed, the catalogue of MUSICA_DIR (decision 53)
+import musica  # noqa: E402  dopaminica/musica.py: the music bed, the catalogue of MUSICA_DIR
 
 import variantes  # noqa: E402  reel/variantes.py: the state of a batch variant (panel mode)
-import sello  # noqa: E402  reel/sello.py: the sello of a batch variant (decisions 52 and 53)
-import receta as recetas  # noqa: E402  reel/receta.py: the recipe of a body (issue #98)
+import sello  # noqa: E402  reel/sello.py: the sello of a batch variant
+import receta as recetas  # noqa: E402  reel/receta.py: the recipe of a body
 import insertos  # noqa: E402  reel/insertos.py: the video inserts a recipe bakes into the framed clip
 
 
@@ -1222,7 +1222,7 @@ def entregar_variante(args, video, hecho):
     From `reel.py variante --entregar`, `args.receta` carries the closed recipe version the reel was rendered
     with: what was decided is the recipe's (its decisions, warnings and note, and its cuts with their words),
     `edicion.receta` says which version and whether it was the body's or the variant's own, the delivery keeps
-    the fingerprint of what it was made from (`entrega.huella_entrada`, issue #99), and no decisiones.json is
+    the fingerprint of what it was made from (`entrega.huella_entrada`), and no decisiones.json is
     asked for. A delivery from the body's recipe also takes away an earlier «no salió sola» (`receta_fallo`); one
     from the variant's own recipe keeps it: it says why that variant was edited on its own."""
     receta = getattr(args, 'receta', None)
@@ -1265,13 +1265,13 @@ def entregar_variante(args, video, hecho):
     if receta is not None:
         datos = receta['datos']
         de_la_herramienta = [(datos.get('estimacion') or {}).get('aviso'), receta.get('aviso_de_titulo')]
-        # The recipe's answers to the person's rules were checked when it closed (issue #104).
+        # The recipe's answers to the person's rules were checked when it closed.
         resumen.update(decisiones=list(datos.get('decisiones') or []),
                        avisos=list(datos.get('avisos') or []) + [aviso for aviso in de_la_herramienta if aviso],
                        nota=datos.get('nota'), reglas=list(datos.get('reglas') or []))
         resumen['cortes'] = dict(resumen.get('cortes') or {}, lista=lista_de_cortes_de_receta(datos, receta['mapa']))
     else:
-        # What the edit did with each rule the worker sent it, and a warning for each one it did not answer (issue #104).
+        # What the edit did with each rule the worker sent it, and a warning for each one it did not answer.
         resumen = recetas.con_reglas_respondidas(resumen, recetas.reglas_enviadas(os.environ.get(recetas.ENV_REGLAS)))
     edicion = {
         'estado': 'lista',
@@ -1283,7 +1283,7 @@ def entregar_variante(args, video, hecho):
                     'bytes': final.stat().st_size, 'duracion': round(hecho['duracion_video'], 3),
                     'cuadros': hecho['cuadros'], 'version': version, 'fuente_sha256': fuente.get('sha256')},
         'ajustes': variante.get('ajustes'),
-        # The bed the delivered reel carries, with its licence, or None: decision 53.
+        # The bed the delivered reel carries, with its licence, or None.
         'musica': resumen_de_mezcla(mezcla) if mezcla and mezcla.get('salida_sha256') == huella else None,
         **resumen,
     }
@@ -1329,12 +1329,12 @@ def cmd_fallo(args):
           'Nada se entregó ni se publicó.')
 
 
-# ---------------------------------------------------------------- the recipe of a body (issue #98)
+# ---------------------------------------------------------------- the recipe of a body
 #
 # One Claude session per body and level writes the recipe on the pilot (editar-reel-mid, «La piloto y la
 # receta»); every variant of the body is rendered from it by `variante`, the pilot included. The recipe's
-# logic is receta.py; here are the commands that read the disk and run the engine. Decision 80 of
-# docs/ARQUITECTURA.md says why.
+# logic is receta.py; here are the commands that read the disk and run the engine. The variants of a body
+# share its cuts, cards and corrected text, so the body is decided once and each variant only converts it.
 
 EDITAR = TOOLS / 'editar' / 'editar.py'
 RECETA_ETAPAS = 'receta-etapas.json'
@@ -1612,7 +1612,7 @@ def cmd_receta_preparar(args):
     receta['cuerpo'] = cuerpo
     receta['piloto'] = {'id': piloto['id'], 'slug': piloto.get('slug'), 'velocidad': mapa_p['vel'], 'motivo': motivo}
     if args.nota is not None:
-        # A fix of the body (#102): what it was asked for stays in the recipe and in the version it closes, so the card of
+        # A fix of the body: what it was asked for stays in the recipe and in the version it closes, so the card of
         # a variant left with the body before can say what changed.
         receta['nota'] = args.nota.strip() or None
 
@@ -1797,7 +1797,7 @@ def revisar_receta(ruta_r, receta):
     batch's highest sello zoom and against the subtitle line; and the pilot's length against the reel's cap, which
     is a warning, not a stop.
 
-    A variant's own recipe (issue #99) renders that variant only: the same checks run on it alone, on its own last
+    A variant's own recipe renders that variant only: the same checks run on it alone, on its own last
     preview, with its own sello zoom and its own chin."""
     problemas = recetas.validar_forma(receta)
     if problemas:
@@ -1920,8 +1920,8 @@ def cmd_receta_validar(args):
 
 
 def cmd_receta_copiar(args):
-    """A variant's own recipe (issue #99): a copy of a closed version of its body's recipe that renders only that
-    variant, for the edit of a variant that did not come out alone (and, later, a fix for «solo esta», #102).
+    """A variant's own recipe: a copy of a closed version of its body's recipe that renders only that
+    variant, for the edit of a variant that did not come out alone (and, later, a fix for «solo esta»).
 
     The version copied is --receta, or the one its «no salió sola» names (`receta_fallo.huella`), or the body's current
     closed one. A copy that already exists from that same version is kept, and reopened if it was closed, so a retried
@@ -1982,7 +1982,7 @@ def cmd_receta_cerrar(args):
         raise Parar('La receta todavía no cierra:\n  - ' + '\n  - '.join(problemas))
     enviadas = recetas.reglas_enviadas(os.environ.get(recetas.ENV_REGLAS))
     if enviadas is not None:
-        # What the session did with each rule the worker sent it; one without an answer is a warning (issue #104).
+        # What the session did with each rule the worker sent it; one without an answer is a warning.
         receta = recetas.con_reglas_respondidas(receta, enviadas)
         for aviso in receta['avisos']:
             if aviso.startswith(recetas.AVISO_SIN_RESPUESTA):

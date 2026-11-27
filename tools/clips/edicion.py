@@ -14,8 +14,8 @@ la hace (un solo motor por tarea):
     trailer (armar y render con HyperFrames), sobre las palabras del clip ya
     montado. Pocas: una o dos, solo donde aportan (las decide el pipeline);
   - la musica de fondo, a `reel/reel.py musica`, la cama de
-    `dopaminica/musica.py` con la que salen los reels (decision 53 de
-    docs/ARQUITECTURA.md): un tema de MUSICA_DIR muy por debajo de la voz,
+    `dopaminica/musica.py` con la que salen los reels: un tema de la
+    biblioteca de la persona (folders.music), nunca una cancion comercial, muy por debajo de la voz,
     nivelado y verificado. La carpeta de trabajo de esa herramienta se apunta a
     la del clip (`EDITAR_RAIZ_TRABAJO`), asi nada cae en editar/;
   - la marca de agua, una imagen que `montar.py` superpone en la misma pasada.
@@ -50,7 +50,7 @@ MG_REEL = HERRAMIENTAS / 'motion' / 'mg_reel.py'
 REEL = HERRAMIENTAS / 'reel' / 'reel.py'
 sys.path.insert(0, str(HERRAMIENTAS))
 import studio_config  # noqa: E402  la marca de agua, de brand/brand.json
-TIPOGRAFIA = AQUI / 'assets' / 'Montserrat-ExtraBold.ttf'
+_NOMBRE_TIPOGRAFIA, TIPOGRAFIA = studio_config.display_font()  # fonts.display_file de brand/brand.json
 
 # Las tarjetas de un clip: las de la edicion de nivel medio, con la entrada
 # suave y sin efectos de sonido. Son una o dos en todo el clip; el dinamismo de
@@ -380,16 +380,55 @@ def leer_marca():
     return {'texto': datos.get('text'), 'icono': datos.get('icon'), 'archivo': datos.get('file'),
             'ancho': datos.get('width', MARCA_ANCHO), 'opacidad': datos.get('opacity', 0.9)}
 
-def dibujar_marca(texto, destino):
-    """La marca de agua dibujada: el boton de YouTube y el nombre del canal, en blanco con sombra suave."""
+def icono_de_marca(icono):
+    """La imagen del icono de la marca de agua, o None para el boton de YouTube dibujado o sin icono.
+
+    `watermark.icon` de brand/brand.json dice `youtube` (el boton dibujado, el de
+    partida), `isotype` (el isotipo de la marca), `none` (solo el texto) o la ruta
+    de una imagen con transparencia, relativa a la raiz o absoluta.
+    """
+    valor = str(icono or 'youtube').strip()
+    if valor.lower() in ('youtube', 'none', ''):
+        return None
+    if valor.lower() == 'isotype':
+        ruta = studio_config.brand_image('isotype')
+        if ruta is None:
+            raise EdicionFallida('watermark.icon dice "isotype", pero brand/brand.json no tiene isotipo (isotype)')
+        return ruta
+    ruta = studio_config.brand_path(valor)
+    if ruta is None or not ruta.is_file():
+        raise EdicionFallida(f'brand/brand.json: watermark.icon apunta a {ruta}, que no existe')
+    if ruta.suffix.lower() == '.svg':
+        raise EdicionFallida('watermark.icon tiene que ser una imagen PNG o WEBP con transparencia; un SVG no se puede '
+                             'dibujar aca')
+    return ruta
+
+
+def dibujar_marca(texto, destino, icono='youtube'):
+    """La marca de agua dibujada: el icono y el nombre del canal, en blanco con sombra suave.
+
+    Con `icono` en `youtube` (el de partida) el icono es el boton de YouTube; con
+    `none`, solo el texto; con una imagen (o `isotype`), esa imagen al alto del boton.
+    """
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
     escala = 3
     alto = 64 * escala
     fuente = ImageFont.truetype(str(TIPOGRAFIA), 40 * escala)
     ancho_texto = int(fuente.getlength(texto))
+    imagen = icono_de_marca(icono)
+    sin_icono = str(icono or 'youtube').strip().lower() == 'none'
     boton_w, boton_h = 64 * escala, 45 * escala
-    espacio = 16 * escala
+    pegar = None
+    if imagen is not None:
+        with Image.open(imagen) as original:
+            pegar = original.convert('RGBA')
+        boton_h = alto - 8 * escala
+        boton_w = max(1, round(pegar.width * boton_h / pegar.height))
+        pegar = pegar.resize((boton_w, boton_h), Image.LANCZOS)
+    elif sin_icono:
+        boton_w = 0
+    espacio = 0 if sin_icono else 16 * escala
     margen = 12 * escala
     ancho = margen * 2 + boton_w + espacio + ancho_texto
     lienzo = Image.new('RGBA', (ancho, alto + margen * 2), (0, 0, 0, 0))
@@ -398,12 +437,17 @@ def dibujar_marca(texto, destino):
     trazo_sombra = ImageDraw.Draw(sombra)
     y0 = margen + (alto - boton_h) // 2
     caja = (margen, y0, margen + boton_w, y0 + boton_h)
-    trazo_sombra.rounded_rectangle(caja, radius=12 * escala, fill=(0, 0, 0, 140))
-    dibujo.rounded_rectangle(caja, radius=12 * escala, fill=(255, 0, 0, 255))
-    cx, cy = margen + boton_w // 2, y0 + boton_h // 2
-    lado = 17 * escala
-    dibujo.polygon([(cx - lado * 0.45, cy - lado * 0.6), (cx - lado * 0.45, cy + lado * 0.6), (cx + lado * 0.65, cy)],
-                   fill=(255, 255, 255, 255))
+    if pegar is not None:
+        sombra_icono = Image.new('RGBA', pegar.size, (0, 0, 0, 140))
+        sombra.paste(sombra_icono, (margen, y0), pegar)
+        lienzo.paste(pegar, (margen, y0), pegar)
+    elif not sin_icono:
+        trazo_sombra.rounded_rectangle(caja, radius=12 * escala, fill=(0, 0, 0, 140))
+        dibujo.rounded_rectangle(caja, radius=12 * escala, fill=(255, 0, 0, 255))
+        cx, cy = margen + boton_w // 2, y0 + boton_h // 2
+        lado = 17 * escala
+        dibujo.polygon([(cx - lado * 0.45, cy - lado * 0.6), (cx - lado * 0.45, cy + lado * 0.6), (cx + lado * 0.65, cy)],
+                       fill=(255, 255, 255, 255))
     xt = margen + boton_w + espacio
     yt = margen + (alto - fuente.size) // 2 - 4 * escala
     trazo_sombra.text((xt, yt), texto, font=fuente, fill=(0, 0, 0, 170))
@@ -437,7 +481,13 @@ def marca_de_agua(carpeta):
         destino = Path(carpeta) / '.edicion'
         destino.mkdir(parents=True, exist_ok=True)
         ruta = destino / 'marca-agua.png'
-        firma = huella_de({'texto': texto, 'icono': datos.get('icono'), 'version': 1})
+        pedido = {'texto': texto, 'icono': datos.get('icono'), 'version': 1}
+        imagen = icono_de_marca(datos.get('icono'))
+        if imagen is not None:
+            pedido['icono_archivo'] = hashlib.sha256(imagen.read_bytes()).hexdigest()[:16]
+        if not studio_config.display_font_is_default():
+            pedido['tipografia'] = _NOMBRE_TIPOGRAFIA
+        firma = huella_de(pedido)
         firma_ruta = destino / 'marca-agua.json'
         previa = None
         if firma_ruta.exists():
@@ -446,7 +496,7 @@ def marca_de_agua(carpeta):
             except (OSError, ValueError):
                 previa = None
         if previa != firma or not ruta.exists():
-            dibujar_marca(texto, ruta)
+            dibujar_marca(texto, ruta, datos.get('icono'))
             firma_ruta.write_text(json.dumps({'firma': firma, 'texto': texto}), encoding='utf-8')
     contenido = hashlib.sha256(ruta.read_bytes()).hexdigest()[:16]
     return ruta, contenido, ancho, max(0.2, min(1.0, opacidad))

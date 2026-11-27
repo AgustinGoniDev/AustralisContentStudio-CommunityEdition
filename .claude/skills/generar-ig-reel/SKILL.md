@@ -23,7 +23,7 @@ no se produce: si el concepto no tiene algo que se vea haciendo el trabajo, se c
 
 Lo que esta capacidad no hace: grabar, editar, publicar ni conectar la respuesta automática (pasos 8 a
 11 del método), medir (paso 12) ni reprobar al ganador (paso 13). La edición del reel grabado (paso
-9) es `editar-reel-low`. **Los clips de un video largo son otro carril**: los elige `sacar-clips` y
+9) es `editar-reel-low`, o `editar-reel-mid` con tarjetas, el texto del gancho y la placa. **Los clips de un video largo son otro carril**: los elige `sacar-clips` y
 los monta `armar-clips`, con su llamado. Esta capacidad no corta ni monta video.
 
 ## Antes de empezar
@@ -557,7 +557,7 @@ JSON
 | El ángulo no tiene video de destino | Se escribe y se planifica igual, con el pendiente a la vista: sin video de destino el reel no se publica (paso 11 del método) |
 | Se pide recortar un video en reels o sacarle clips | Es el otro carril: `sacar-clips` → `armar-clips` |
 | Falta un número o un caso | Sale de `brand/`, de `workspace/conversaciones/` o de lo que dé la persona. Si no aparece, cambia el bullet. Nunca se inventa |
-| El reel ya está grabado | No es acá: se edita con `editar-reel-low` (paso 9 del método) |
+| El reel ya está grabado | No es acá: se edita con `editar-reel-low` o `editar-reel-mid` (paso 9 del método) |
 | `records.py` sale con 1 | Se muestra el mensaje, se corrige y se reintenta. No quedó nada guardado |
 
 ## Antes de entregar
@@ -578,7 +578,7 @@ JSON
 - [ ] `reel.md` y `reel.json` escritos en la carpeta; la pieza registrada y su id en `piezaId`.
 
 Al entregar: la carpeta y la pieza de cada reel, lo pendiente, y lo que sigue según el método: grabar
-en tanda (paso 8), editar con `editar-reel-low`, que deja el mp4 en la carpeta del reel (paso 9),
+en tanda (paso 8), editar con `editar-reel-low` o `editar-reel-mid`, que dejan el mp4 en la carpeta del reel (paso 9),
 publicar desde la app (paso 10), conectar la respuesta automática de la palabra antes del reel
 siguiente (paso 11), medir a los días de `reading_days.instagram` (paso 12) y, si pasa el umbral,
 reprobarlo con una variación (paso 13).

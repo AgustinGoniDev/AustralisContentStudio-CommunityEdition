@@ -1,6 +1,6 @@
 ---
 name: editar-yt-low
-description: "Trigger: editá el video, editame este video, sacale los silencios, arreglá los delirios, limpiá la grabación, pegá la intro con el video, armá el video para YouTube, tapá esto en el video, poné un blur, blureá los nombres, edición simple, /editar-yt-low. Edición simple (nivel bajo) de un video largo propio de YouTube: saca silencios, ruidos y lo que encierran las marcas habladas de corte, con empalmes refinados; Claude corta falsos arranques y repeticiones leyendo la transcripción y al entregar muestra la lista de cortes para revertir; tapa con blur u opaco un dato que no puede salir; limpia y nivela el audio, quema los subtítulos de la marca en el cuerpo (salvo que se pida sin ellos) y pega la presentación adelante. Entrega el video completo en 2560x1440 en la carpeta de editados. NO es un reel vertical (editar-reel-low) ni los clips de un video largo (sacar-clips y armar-clips)."
+description: "Trigger: editá el video, editame este video, sacale los silencios, arreglá los delirios, limpiá la grabación, pegá la intro con el video, armá el video para YouTube, tapá esto en el video, poné un blur, blureá los nombres, edición simple, /editar-yt-low. Edición simple (nivel bajo) de un video largo propio de YouTube: saca silencios, ruidos y lo que encierran las marcas habladas de corte, con empalmes refinados; Claude corta falsos arranques y repeticiones leyendo la transcripción y al entregar muestra la lista de cortes para revertir; tapa con blur u opaco un dato que no puede salir; limpia y nivela el audio, quema los subtítulos de la marca en el cuerpo (salvo que se pida sin ellos) y pega la presentación adelante. Entrega el video completo en 2560x1440 en la carpeta de editados. NO es la edición con tarjetas (editar-yt-mid, que hace la presentación que esta pega adelante), ni un reel vertical (editar-reel-low), ni los clips de un video largo (sacar-clips y armar-clips)."
 license: MIT
 metadata:
   author: australis-ai
@@ -45,6 +45,8 @@ efectivos de esta máquina.
 |---|---|
 | El cuerpo de un video largo, con la presentación adelante o sin ella | Esta |
 | Solo sacar silencios, limpiar el audio y subtitular un video horizontal | Esta |
+| La presentación de un video, con tarjetas y gráficos | `editar-yt-mid`: la deja en la carpeta de editados, y esta la pega adelante |
+| Un video horizontal con tarjetas | `editar-yt-mid` |
 | Un reel vertical | `editar-reel-low` |
 | Clips de un video largo | `sacar-clips` → `armar-clips` |
 
@@ -85,8 +87,8 @@ Se pregunta únicamente lo que falte, de a una cosa:
    python tools/editar/ensamblar.py --slug <slug> --buscar
    ```
 
-   Lista las presentaciones de la carpeta de editados (`<DD-MM> presentacion <tema> - animado.mp4` y
-   `- editado.mp4`). Primero van las de la misma fecha que el slug, la más reciente arriba, marcada
+   Lista las presentaciones de la carpeta de editados (`<DD-MM> presentacion <tema> - animado.mp4`, la
+   que deja `editar-yt-mid`, y `- editado.mp4`). Primero van las de la misma fecha que el slug, la más reciente arriba, marcada
    `PROPUESTA`. Se muestra esa y se pregunta una sola cosa: "¿Es esta?". Si la persona dice que el
    video va sin presentación, se entrega sin ella (paso 9).
 
@@ -337,9 +339,10 @@ persona los pidió así, sin `--subtitulos`. En un solo comando:
 - copia a la carpeta de editados como `<DD-MM> <tema> - youtube.mp4`. Si ese nombre ya existe, corta
   antes de encodear: se elige otro `--tema` o un `--nombre` completo.
 
-**La presentación no se acelera, no se recorta ni se limpia acá**: una presentación animada ya viene
-con el audio limpio y nivelado y con sus subtítulos, y limpiarla dos veces con filtros distintos le
-cambia el timbre. Lo único que se le toca es el nivel. Para una presentación grabada sin editar,
+**La presentación no se acelera, no se recorta ni se limpia acá**: una presentación animada por
+`editar-yt-mid` ya viene acelerada (una sola vez, a 1.1x), con el audio limpio y nivelado y con sus
+subtítulos, y limpiarla dos veces con filtros distintos le cambia el timbre. Lo único que se le toca
+es el nivel. Para una presentación grabada sin editar,
 `--limpiar-presentacion` le aplica la misma limpieza que al cuerpo. El avance está en
 `ensamblar.log`, en la carpeta de trabajo.
 

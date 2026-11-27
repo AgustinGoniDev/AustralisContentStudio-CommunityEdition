@@ -4,11 +4,11 @@ The recipe of a body (receta del cuerpo): what the edit of one body decided once
 variant of that body in one level.
 
 WHY. A batch crosses hooks with bodies: one body take goes into several variants, each with
-its own hook, speed, look and music (decision 52). Until lote 2 every variant paid its own
+its own hook, speed, look and music. Until lote 2 every variant paid its own
 Claude session, although the variants of a body share the same cuts, the same cards and the
 same corrected text: lote 2's hand-written producir.py held those decisions once per body, in
 seconds of the take, and converted them for each variant. This module is that script turned
-into a tool (issue #98, decision 80 of docs/ARQUITECTURA.md). One Claude session per body and
+into a tool. One Claude session per body and
 level edits the PILOT and writes the recipe; every variant of the body, the pilot included, is
 rendered from it by `reel.py variante`, the one render function.
 
@@ -37,7 +37,7 @@ the recipe's (`huella_receta`, over what renders: same decisions, same hash), an
 of a variant's render (`huellas_de_etapas`), chained, so a stage runs again only when what it
 reads changed (`etapas_a_correr`).
 
-THE SISTERS (issue #99). Every variant of the body, the pilot included, is delivered by the same
+THE SISTERS. Every variant of the body, the pilot included, is delivered by the same
 function from a closed version, and the delivery records the fingerprint of all it was made from
 (`huella_de_entrada`): delivering again with nothing changed renders nothing (`sin_cambios`). A
 variant the recipe cannot render alone (`NoSaleSola`) gets its own copy of the recipe
@@ -97,7 +97,7 @@ before it: further away, the zoom would land on another sentence."""
 COLA_DE_AIRE = 0.06
 """The last seconds of a variant's source cut away: trailing air after the last word. Lote 2 cut
 it in every variant (producir.py); variantes.py leaves 0.12 s after the voice, so a longer cut
-would clip the last word. Since #95 the source's sound already ends with its image
+would clip the last word. Now the source's sound already ends with its image
 (reel.py conformar_sonido): this keeps a recipe's render as long as the 12/11 version."""
 
 TOPE_PECHO = 1490
@@ -124,7 +124,7 @@ ETAPAS = ('fuente', 'corte', 'texto', 'encuadre', 'insertos', 'graficos', 'music
 TEXTO_PARECIDO_MINIMO = 0.6
 """The least similarity (difflib, over normalized words) between what a variant's Whisper heard
 in a tramo and the recipe's words placed there, when both have three words or more. Measured on
-lote 2's six variants rendered from their 12/11 recipes (issue #99): the lowest tramo was 0.8
+lote 2's six variants rendered from their 12/11 recipes: the lowest tramo was 0.8
 (1A·T, 1B·T and 1C·T; 0.94 to 1 in body 2), so it stays at 0.6, the lower of 0.6 and that
 minimum less 0.1."""
 
@@ -134,7 +134,7 @@ TEXTO_PERDIDAS_CADA = 50
 CLAVES = ('tipo', 'version', 'estado', 'lote', 'idea', 'nivel', 'huella', 'base', 'cerrada_en', 'cuerpo', 'ganchos',
           'piloto', 'cortes', 'texto', 'zooms', 'insertos', 'plan', 'geometria', 'estimacion', 'decisiones', 'avisos',
           'nota', 'reglas', 'variante')
-"""`variante` is set only in a variant's own recipe (issue #99): the id of the one variant it renders. A body's
+"""`variante` is set only in a variant's own recipe: the id of the one variant it renders. A body's
 recipe has none, or null."""
 CLAVES_CUERPO = ('archivo', 'corte', 'firma')
 CLAVES_GANCHO = ('archivo', 'corte', 'texto', 'palabras', 'titulo', 'cortes')
@@ -266,8 +266,8 @@ def _tramos(cortes):
 
 
 def _cortes_que_renderizan(cortes):
-    """The cuts as they render: their seconds and whether each is a noise cut, whose edges the engine refines (issue
-    #99), or one that takes words out and stays where it was written."""
+    """The cuts as they render: their seconds and whether each is a noise cut, whose edges the engine refines,
+    or one that takes words out and stays where it was written."""
     return [[c.get('desde'), c.get('hasta'), c.get('origen') == 'ruido'] for c in cortes or [] if isinstance(c, dict)]
 
 
@@ -294,7 +294,7 @@ CLAVES_DE_ENTRADA = ('velocidad', 'sello', 'musica', 'llamado', 'palabra', 'text
 
 
 def huella_de_entrada(receta, variante, titulo):
-    """The fingerprint of everything a delivered render of one variant is made from (issue #99): the recipe version,
+    """The fingerprint of everything a delivered render of one variant is made from: the recipe version,
     the variant's source, its level, the settings that change the reel, the title it draws and the version of the
     tool. The delivery records it (`edicion.entrega.huella_entrada`); the same fingerprint, with the delivered file
     still intact, is «sin cambios» (`sin_cambios`). The title is the one the variant draws (`titulo_de_variante`), so a
@@ -309,7 +309,7 @@ def sin_cambios(edicion, huella_entrada, sha256_actual):
     """Whether delivering again would make nothing new: the variant's current delivery came out of this same input
     fingerprint and its file still hashes to what was delivered (`sha256_actual`: the file's hash now, None when the
     file is gone). A retried job, a pilot delivered twice or a variant processed again with nothing changed then
-    renders nothing and writes nothing (#101 criterion 2)."""
+    renders nothing and writes nothing."""
     edicion = edicion if isinstance(edicion, dict) else {}
     entrega = edicion.get('entrega') if isinstance(edicion.get('entrega'), dict) else {}
     return (edicion.get('estado') == 'lista' and bool(huella_entrada) and entrega.get('huella_entrada') == huella_entrada
@@ -321,7 +321,7 @@ def es_propia(receta):
     return isinstance(receta.get('variante'), str) and bool(receta['variante'].strip())
 
 
-# ---------------------------------------------------------------- the person's rules, answered (issue #104)
+# ---------------------------------------------------------------- the person's rules, answered
 
 AVISO_SIN_RESPUESTA = 'La edición no dijo qué hizo con la regla'
 """The start of the warning for a rule an edit did not answer: the panel reads it (`reglas-aplicadas.ts`)."""
@@ -390,7 +390,7 @@ def con_reglas_respondidas(datos, enviadas):
 
 
 def copia_propia(receta, variante_id):
-    """A variant's own recipe: an open copy of the body's closed version that renders only that variant (issue #99).
+    """A variant's own recipe: an open copy of the body's closed version that renders only that variant.
 
     The body's decisions, warnings and rules travel with it, so the card still says what was decided for the body;
     `base` is the body version it copied, which a later edit of the copy keeps (`reabrir`)."""
@@ -430,7 +430,7 @@ def titulo_de_variante(receta, letra, texto_gancho):
     what the title was made from (`titulo.de`, or the title itself). When the person changed the field after the
     body edit, the field's text, split near the middle when it does not fit one line and without an accent, with a
     warning that says so (§6.3 of the design): a written title is the person's and is never replaced. Never
-    invented and never the request in its place: the panel writes an empty field for it (decision 75)."""
+    invented and never the request in its place: the panel writes an empty field for it."""
     titulo = ((receta.get('ganchos') or {}).get(letra) or {}).get('titulo') or {}
     de_la_receta = titulo.get('texto')
     campo = ' '.join(str(texto_gancho or '').split())
@@ -1040,7 +1040,7 @@ def cortes_de_variante(receta, mapa, duracion):
 
 
 def ruidos_de_variante(receta, mapa, duracion):
-    """cortes.json's "ruidos_decididos" for one variant (issue #99): the recipe's noise cuts, decided once at 1.0x, in
+    """cortes.json's "ruidos_decididos" for one variant: the recipe's noise cuts, decided once at 1.0x, in
     seconds of its sped-up source. The engine treats them as the noise it finds itself: the refine adjusts their
     edges, which a content cut in "sacar" never gets. Lote 2's 1B·T lost 0.2 s of air around its noise cut as a
     "sacar" against its approved 12/11 version, whose noise was found by the engine."""

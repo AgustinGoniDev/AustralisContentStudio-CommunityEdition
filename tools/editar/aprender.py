@@ -133,7 +133,7 @@ def solapamiento(a0, a1, b0, b1):
 
 
 def transcribir(archivo, destino, modelo=None):
-    """Corre el tool de transcripcion del Hub sobre un archivo.
+    """Corre el tool de transcripcion del estudio sobre un archivo.
 
     La salida de texto del hijo se descarta —imprime la transcripcion entera y
     taparia el informe— pero su stderr se deja pasar, que es por donde dice que
@@ -265,7 +265,7 @@ def cache_del_crudo(carpeta, crudo):
 
 
 def leer_palabras(datos, etiqueta):
-    """Aplana la transcripcion del Hub a una lista de palabras con tiempo.
+    """Aplana la transcripcion del estudio a una lista de palabras con tiempo.
 
     Es el unico lugar que conoce el shape de `transcribir.py --palabras --json`:
     {'segmentos': [{'inicio','fin','texto','palabras':[{'inicio','fin','texto'}]}]}.
@@ -422,7 +422,7 @@ def segmentos_planos(datos):
 
 def armar_resumen(crudo, entregado, palabras_crudo, palabras_entregado, cortes, pausas,
                   duracion_crudo, duracion_entregado, pausa_minima, modelo, de_cache):
-    """Los numeros del informe, incluido el que el Hub no tenia.
+    """Los numeros del informe, incluido el que la version anterior no tenia.
 
     El recorte va en dos medidas porque miden cosas distintas: sobre la duracion
     entra tambien el aire que se saco, y sobre las palabras queda solo el

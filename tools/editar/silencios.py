@@ -141,7 +141,7 @@ def detectar(video, umbral_db=UMBRAL_DB, duracion_minima=DURACION_MINIMA, pista=
             'Si el audio quedo en otro archivo, sincronizarlo primero.',
         )
 
-    # -v info y no -v error como en el resto del Hub: silencedetect escribe sus
+    # -v info y no -v error como en el resto del estudio: silencedetect escribe sus
     # marcas en el log de nivel info. Bajarlo devuelve cero silencios siempre, y
     # eso se lee igual que un archivo sin pausas.
     comando = [config.FFMPEG, '-hide_banner', '-nostats', '-v', 'info', '-vn', '-i', str(video)]

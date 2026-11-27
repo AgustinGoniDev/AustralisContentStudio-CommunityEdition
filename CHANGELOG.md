@@ -60,8 +60,33 @@ Este archivo registra los cambios de cada versión. El formato sigue
 - La herramienta de GoHighLevel (`tools/ghl/ghl.py`): `probar`, `social cuentas | listar |
   programados | publicar` y `media subir`, con ensayo por defecto y los códigos de salida 0, 1, 2, 3
   y 4. La zona horaria sale de `config.json`. Pruebas sin red en `tools/ghl/test_ghl.py`.
+- Edición con tarjetas (nivel `mid`): `editar-yt-mid` (la presentación de un video, o un video con
+  tarjetas, que después pega `editar-yt-low`) y `editar-reel-mid` (el reel con tarjetas, el texto del
+  gancho y la placa final), con los motores `tools/motion/` (las tarjetas de los reels, con sus
+  efectos de sonido CC0), el resto de `tools/animar/` (tarjetas, escenas y movimientos de cámara, con
+  GSAP local) y de `tools/presentacion/`. Dibujan con HyperFrames (por `npx`, versión fijada) y el
+  Chrome del sistema, que se busca según la plataforma.
+- Piezas con diseño: `armar-presentacion-yt` (el deck HTML para mostrar en cámara, con su
+  verificador opcional), `armar-presentacion-canvas` (el tablero) y `armar-carrusel` (nueve láminas
+  exportadas a PNG, sin publicar).
+- El tema visual de la marca (`tools/theme/theme.py`): convierte `brand/brand.json` en variables CSS
+  (colores, ternas para transparencias, tonos derivados y familias) y en las tipografías de cada
+  pieza; `apply` actualiza una pieza ya hecha cuando cambia la marca.
+- `brand/fonts/` con su guía para sumar una tipografía propia, `brand/assets/iconos.svg` (íconos de
+  trazo) y `brand/assets/logos.svg`, la biblioteca de logos que arranca vacía y llena a pedido
+  `traer-logos.js`.
 
 ### Cambiado
+
+- Las tipografías de `brand.json` llegan a los motores: `fonts.display_file` a los subtítulos, el
+  título y la caja del llamado de los clips y la marca de agua; `fonts.titles`, `body`, `emphasis` y
+  `mono` (con `fonts.files` para las propias) a las tarjetas, las presentaciones, el tablero y el
+  carrusel. `logo` e `isotype` llegan a las piezas con diseño, que funcionan sin ellos.
+  `watermark.icon` acepta `youtube`, `isotype`, `none` o una imagen. Con el tema de partida, la
+  salida y las huellas de los clips no cambian.
+- `/chequeo` dice con qué Chrome dibuja HyperFrames y prueba los subtítulos con la tipografía de la
+  marca; `brand_check.py` revisa las tipografías, el ícono de la marca de agua y que el nombre de
+  `fonts.display` coincida con su archivo.
 
 - `config.json`: `utm` pasa a tener `destinations` y `own_domains` (sale `base_url`, que nada usaba),
   y se suman `outliers`, `reels` y `reading_days`.

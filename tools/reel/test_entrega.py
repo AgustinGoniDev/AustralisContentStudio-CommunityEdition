@@ -1,5 +1,5 @@
 """Pruebas de la entrega de una variante en modo panel que no necesitan ffmpeg ni videos: lo que decidió la edición
-tiene que quedar anotado en decisiones.json antes de entregar (issue #95).
+tiene que quedar anotado en decisiones.json antes de entregar.
 
 Correr:  python tools/reel/test_entrega.py
 """

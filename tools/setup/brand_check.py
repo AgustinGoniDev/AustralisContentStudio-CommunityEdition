@@ -8,8 +8,11 @@ en qué estado están los archivos de texto de brand/ que escribe el arranque.
   (studio_config.color): si acá pasa, en el render también.
 - Una clave que no es de la plantilla se avisa: ningún motor la lee, y casi
   siempre es un error de tipeo.
-- Las rutas (logo, isotipo, archivo de la marca de agua, tipografía) tienen que
-  existir. La del archivo de la marca de agua es la única que frena un render.
+- Las rutas (logo, isotipo, archivo e ícono de la marca de agua, tipografías)
+  tienen que existir. Las de la marca de agua son las únicas que frenan un render.
+- Cada familia de `fonts` (titles, body, emphasis, mono) tiene que ser una del
+  tema de partida o tener su archivo en `fonts.files`; si no, las piezas en HTML
+  la dibujan con otra letra.
 - Los archivos de texto (perfil, avatar, voz, temas, canales) dicen en su
   encabezado `status: template | draft | complete`: sin completar, a medias o
   completo.
@@ -207,27 +210,38 @@ def validate() -> list[tuple[str, str]]:
                                       'conviene 4,5 o más): revisá colors.text y colors.deep.'))
 
     brand = studio_config.brand()
-    fonts = brand.get('fonts') or {}
+    fonts = studio_config.fonts()
+    for key in (raw.get('fonts') or {}):
+        if key not in defaults['fonts']:
+            findings.append((WARNING, f'«fonts.{key}» no es de la plantilla: ningún motor la lee.'))
     font_file = studio_config.brand_path(fonts.get('display_file'))
     if font_file is not None and not font_file.is_file():
-        findings.append((WARNING, f'fonts.display_file apunta a {font_file}, que no existe.'))
+        findings.append((WARNING, f'fonts.display_file apunta a {font_file}, que no existe: los subtítulos y los clips '
+                                  'usan Montserrat ExtraBold, la del tema de partida.'))
     elif font_file is not None:
         try:
             from PIL import ImageFont
-            ImageFont.truetype(str(font_file), 20)
+            face = ImageFont.truetype(str(font_file), 20)
+            family, style = face.getname()
+            declared = str(fonts.get('display') or '').strip().lower()
+            known = {family.lower(), f'{family} {style}'.lower()}
+            if declared and declared not in known:
+                findings.append((WARNING, f'fonts.display dice «{fonts.get("display")}», pero el archivo se llama '
+                                          f'«{family} {style}»: libass busca por ese nombre y, si no coincide, quema '
+                                          f'los subtítulos de los clips con otra letra.'))
         except ImportError:
             pass
         except OSError as error:
             findings.append((WARNING, f'fonts.display_file no se pudo abrir como tipografía: {error}'))
-    default_font = studio_config.BRAND_DEFAULTS['fonts']['display_file']
-    if font_file is not None and font_file.is_file() and fonts.get('display_file') != default_font:
-        findings.append((INFO, 'La tipografía queda registrada; en esta versión los clips y los subtítulos '
-                               'usan Montserrat ExtraBold, la que viaja con el repositorio.'))
+    for problem in studio_config.font_problems():
+        findings.append((WARNING, problem))
 
     for key, label in PATH_KEYS:
         target = studio_config.brand_path(brand.get(key))
         if target is not None and not target.is_file():
             findings.append((WARNING, f'El {label} ({key}) apunta a {target}, que no existe.'))
+    if studio_config.brand_image('logo') is None and studio_config.brand_image('isotype') is None:
+        findings.append((INFO, 'Sin logo ni isotipo: las presentaciones, el tablero y el carrusel salen sin ellos.'))
 
     mark = studio_config.watermark()
     mark_file = studio_config.brand_path(mark.get('file'))
@@ -236,8 +250,19 @@ def validate() -> list[tuple[str, str]]:
                                 'hasta corregirlo o vaciarlo.'))
     elif mark_file is None and not str(mark.get('text') or '').strip():
         findings.append((INFO, 'Sin marca de agua (watermark.text y watermark.file vacíos): los clips salen sin ella.'))
-    if mark_file is None and str(mark.get('icon') or 'youtube') != 'youtube':
-        findings.append((INFO, 'watermark.icon: esta versión dibuja siempre el ícono de YouTube junto al texto.'))
+    icon = str(mark.get('icon') or 'youtube').strip()
+    if mark_file is None and icon.lower() not in ('youtube', 'none', ''):
+        if icon.lower() == 'isotype':
+            if studio_config.brand_image('isotype') is None:
+                findings.append((ERROR, 'watermark.icon dice «isotype», pero no hay isotipo: los clips con marca de '
+                                        'agua no se montan hasta cargarlo o cambiar el ícono.'))
+        else:
+            icon_file = studio_config.brand_path(icon)
+            if icon_file is None or not icon_file.is_file():
+                findings.append((ERROR, f'watermark.icon apunta a {icon_file}, que no existe (vale «youtube», '
+                                        '«isotype», «none» o la ruta de una imagen PNG).'))
+            elif icon_file.suffix.lower() == '.svg':
+                findings.append((ERROR, 'watermark.icon tiene que ser una imagen PNG o WEBP con transparencia, no un SVG.'))
     try:
         width = int(mark.get('width'))
         if width <= 0:

@@ -7,7 +7,7 @@ hook recorded once goes into several more. On 2026-11-11 the six variants of lot
 went out as trial reels, one per hour, all at the same speed and with the same look,
 and Instagram took them as the same video: about 30 views each. It was decided that
 every variant of a batch comes out as a different video, built into the edit itself
-and not added afterwards as a remix (docs/ARQUITECTURA.md, decision 52). The panel
+and not added afterwards as a remix. The panel
 assigns each variant its sello when the batch goes to production (panel/lib/reels/
 sello.ts) and carries it in the batch's plan.json into the variant's variante.json:
 

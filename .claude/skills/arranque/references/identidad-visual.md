@@ -4,18 +4,19 @@
 partida; esta área lo reemplaza por lo de la persona y termina con una validación que tiene que
 pasar.
 
-## Qué lee cada motor, en esta versión
+## Qué lee cada motor
 
-Decíselo a la persona con estas palabras: que no espere ver en los clips algo que todavía no llega.
+Contáselo a la persona en una frase: todo lo que se diseña sale de este archivo.
 
-| Clave | Quién la usa hoy |
+| Clave | Quién la usa |
 |---|---|
 | `subtitles` (los siete colores) | Los subtítulos y el título quemados en los clips, y los subtítulos de la edición de YouTube y de los reels |
-| `colors.deep`, `accent`, `text`, `overlay_text_soft` | La caja del llamado al final de cada clip: el fondo, la palabra en su pastilla y la frase |
-| El resto de `colors` | Las piezas con diseño (presentaciones, tarjetas, carruseles), que llegan en una próxima versión |
-| `watermark` | La marca de agua de los clips, arriba a la derecha de la cámara |
+| `colors` (los trece) | La caja del llamado de los clips, las tarjetas animadas de `editar-yt-mid` y `editar-reel-mid`, las presentaciones, el tablero y el carrusel. Los tonos intermedios que usan esas piezas salen de estos colores (`tools/studio_config.py`, `DERIVED_COLORS`) |
+| `fonts.display` y `fonts.display_file` | Los subtítulos, el título de los clips, la caja del llamado y la marca de agua dibujada: un solo peso, en un archivo |
+| `fonts.titles`, `body`, `emphasis`, `mono` y `files` | Las tarjetas animadas, las presentaciones, el tablero y el carrusel. Una familia que no es del tema de partida necesita su archivo en `files` (`brand/fonts/LEEME.md`) |
+| `logo` e `isotype` | Las presentaciones, el tablero, el carrusel, el zócalo y el cierre de las tarjetas. Sin ellos, esas piezas salen sin imagen de marca |
+| `watermark` | La marca de agua de los clips, arriba a la derecha de la cámara. `icon` vale `youtube`, `isotype`, `none` o la ruta de una imagen PNG |
 | `vocabulary` | La transcripción fina de los tramos elegidos (la escribe el área 3) |
-| `fonts`, `logo`, `isotype` | Quedan registrados para las piezas con diseño. **Los clips y los subtítulos usan Montserrat ExtraBold**, la tipografía que viaja con el repositorio |
 
 ## Las preguntas, de a una
 
@@ -30,11 +31,16 @@ Decíselo a la persona con estas palabras: que no espere ver en los clips algo q
      en `workspace/arranque.md`. Los clips salen igual.
 3. **El resaltado de los subtítulos.** En los subtítulos, la palabra importante va en otro color.
    ¿Querés el acento, u otro color que se lea bien sobre cualquier video?
-4. **La tipografía.** ¿Usás una tipografía de marca? Si tenés el archivo (`.ttf` u `.otf`), dejalo
-   en `brand/assets/`. Recordale que queda registrada y que los clips siguen con Montserrat.
-5. **El logo y el isotipo.** Si los tenés en PNG con fondo transparente, dejalos en `brand/assets/`.
+4. **La tipografía.** ¿Usás una tipografía de marca? Si tenés los archivos (`.ttf`, `.otf`, `.woff2`),
+   dejalos en `brand/fonts/` y seguí `brand/fonts/LEEME.md`: una para los títulos (`titles`), y si
+   quiere, otra para el texto (`body`); y un archivo de un solo peso para los subtítulos
+   (`display_file`). Si es de Google Fonts, se baja de ahí con su licencia. Sin archivo, se queda el
+   tema de partida.
+5. **El logo y el isotipo.** Si los tenés en PNG con fondo transparente (o SVG), dejalos en
+   `brand/assets/`. El isotipo es el símbolo solo, sin el nombre: es el que va en las piezas chicas.
 6. **La marca de agua de los clips.** Va arriba a la derecha de la cámara: el nombre del canal junto
-   al ícono de YouTube, o una imagen tuya con fondo transparente. ¿Qué texto, o qué imagen?
+   a un ícono (el de YouTube, tu isotipo o ninguno), o una imagen tuya con fondo transparente. ¿Qué
+   texto e ícono, o qué imagen?
 
 ## La paleta
 
@@ -66,8 +72,10 @@ Con Edit sobre `brand/brand.json`, cuidando que siga siendo JSON válido:
 - `theme`: el nombre de la marca, en vez de «tema de partida», si cambiaron los colores.
 - `watermark.text`: el texto de la marca de agua. O `watermark.file` con la ruta de la imagen
   (`brand/assets/marca-agua.png`); con archivo, el texto no se usa.
-- `fonts.display` y `fonts.display_file`, `logo` e `isotype`, si los hay, con rutas relativas a la
-  raíz (`brand/assets/...`).
+- `watermark.icon`: `youtube` (el de partida), `isotype`, `none` o la ruta de una imagen PNG.
+- `fonts`: los papeles y `files`, como dice `brand/fonts/LEEME.md`; `logo` e `isotype`, si los hay,
+  con rutas relativas a la raíz (`brand/assets/...`). `python tools/theme/theme.py check` dice si las
+  tipografías se pueden dibujar.
 - `vocabulary`, si no se escribió en el área 3.
 
 ## La validación
@@ -81,4 +89,6 @@ una imagen de marca de agua que no existe): se corrige y se vuelve a correr. Un 
 clave mal escrita, poco contraste en el título) se le muestra a la persona y decide ella.
 
 Con la validación pasada, el área está cerrada: decilo, marcá el área 5 en
-`workspace/arranque.md` y seguí. Los colores se ven de verdad en los clips de la fase 2.
+`workspace/arranque.md` y seguí. Los colores se ven de verdad en los clips de la fase 2. Una
+presentación o un tablero ya hechos toman la marca nueva con
+`python tools/theme/theme.py apply <archivo.html>`.

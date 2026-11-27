@@ -3,12 +3,13 @@
 The overlay catalog: every animation type a plan can use, with its fields,
 its markup and its GSAP tweens.
 
-The design is the one the founder approved on 2026-10-07 for the AI OS
-presentation (workspace/editar/2026-10-07-presentacion-soia/hf/), ported
-from the hand-built composition: same panel, same type scale, same easing.
+The design is the one approved on 2026-10-07 for a hand-built presentation
+composition, carried over to code: same panel, same type scale, same easing.
 Brand colors are read from brand/brand.json (tools/studio_config.py) at build
-time, and the isotype and logos come from armar-presentacion-yt/assets/, so
-there is a single source for each part of the brand.
+time, the isotype from `isotype` of brand.json (optional: without it the
+overlays that show it leave it out) and the logo symbols from
+brand/assets/logos.svg, the library that armar-presentacion-yt fills with
+traer-logos.js. There is a single source for each part of the brand.
 
 Timing rules, shared by every type (all in seconds on the cut timeline):
 
@@ -55,6 +56,11 @@ SOFT_TEXT = studio_config.color('overlay_text_soft')
 HAIRLINE_ALPHA = 0.12
 
 
+LOGOS_FILE = studio_config.BRAND_DIR / 'assets' / 'logos.svg'
+"""The logo library: one <symbol id="l-<slug>"> per logo, filled on demand by
+.claude/skills/armar-presentacion-yt/assets/traer-logos.js. It can be empty."""
+
+
 class Brand:
     """Colors from brand/brand.json, plus the isotype and the logo symbols."""
 
@@ -67,16 +73,25 @@ class Brand:
         'text': 'text',
     }
 
-    def __init__(self, assets):
+    def __init__(self, logos_file=None):
         self.colors = {key: studio_config.color(token) for key, token in self.TOKENS.items()}
-        logos = (assets / 'logos.svg').read_text(encoding='utf-8')
+        logos_file = Path(logos_file) if logos_file else LOGOS_FILE
+        if logos_file.is_dir():
+            logos_file = logos_file / 'logos.svg'
+        logos = logos_file.read_text(encoding='utf-8') if logos_file.is_file() else ''
         self.symbols = {
             match.group(1): match.group(0)
             for match in re.finditer(r'<symbol[^>]*\bid="([^"]+)"[\s\S]*?</symbol>', logos)
         }
-        self.isotype = (assets / 'isotipo.b64.txt').read_text(encoding='utf-8').strip()
-        if not self.isotype.startswith('data:image/'):
-            raise RuntimeError(f'{assets / "isotipo.b64.txt"} no es un data URI de imagen.')
+        isotype = studio_config.brand_image('isotype')
+        self.isotype = studio_config.image_data_uri(isotype) if isotype else ''
+        """The isotype as a data URI, or '' when brand.json has none."""
+
+    def isotype_img(self, css_class, element_id):
+        """The isotype <img>. Without an isotype it stays in the markup, hidden, so its tweens still find it."""
+        if self.isotype:
+            return f'<img class="{css_class}" id="{element_id}" src="{self.isotype}" alt="">'
+        return f'<img class="{css_class}" id="{element_id}" alt="" style="display:none">'
 
     def rgba(self, key, alpha):
         value = self.colors[key].lstrip('#')
@@ -301,7 +316,7 @@ def build_zocalo(o):
     body = (
         '<div class="lowerthird">'
         f'<div class="lt-bar" id="{o.eid("bar")}"></div>'
-        f'<img class="lt-iso" id="{o.eid("iso")}" src="{o.ctx.brand.isotype}" alt="">'
+        f'{o.ctx.brand.isotype_img("lt-iso", o.eid("iso"))}'
         '<div class="lt-txt">'
         f'<div class="lt-nombre" id="{o.eid("nombre")}">{o.text(d["nombre"], "nombre")}</div>'
         f'<div class="lt-rol" id="{o.eid("rol")}">{o.text(d["rol"], "rol")}</div>'
@@ -749,7 +764,7 @@ def build_cierre(o):
     body = (
         f'<div class="velo" id="{o.eid("velo")}" style="opacity:0"></div>'
         f'<div class="outro" id="{o.eid("outro")}">'
-        f'<img class="ou-iso" id="{o.eid("iso")}" src="{o.ctx.brand.isotype}" alt="">'
+        f'{o.ctx.brand.isotype_img("ou-iso", o.eid("iso"))}'
         f'<div class="ou-txt" id="{o.eid("txt")}">{o.text(d["texto"], "texto")}</div></div>'
     )
     o.js.append(f'tl.fromTo("{o.sel("velo")}", {{opacity:0}}, {{opacity:1, duration:0.6, ease:"power2.out"}}, {fmt(s + 0.1)});')
@@ -773,100 +788,96 @@ DESIGN_SIZE = (1920, 1080)
 
 
 def stylesheet(brand, side, stage):
-    """The approved CSS, with brand colors, the free side and the output size as parameters.
+    """The approved CSS, with the free side and the output size as parameters.
 
-    Every overlay is laid out inside a .escena of DESIGN_SIZE, the coordinates
-    of the approved design, scaled as a whole to the output size. The text is
-    rasterized at the output size, so it stays sharp; the design does not move.
+    Every colour and family is a variable of the brand theme
+    (studio_config.theme_head(), in the document's <head>); --coral, --soft and
+    --hair are the short names these rules use. Every overlay is laid out
+    inside a .escena of DESIGN_SIZE, the coordinates of the approved design,
+    scaled as a whole to the output size. The text is rasterized at the output
+    size, so it stays sharp; the design does not move.
     """
     edge = 'left' if side == 'izquierda' else 'right'
     veil_angle = 90 if side == 'izquierda' else 270
-    c = brand.colors
     width, height = stage
     scale = width / DESIGN_SIZE[0]
     return f'''
       * {{ margin:0; padding:0; box-sizing:border-box; }}
       html, body {{ width:{width}px; height:{height}px; overflow:hidden; background:#000; }}
-      body {{ font-family:"Inter", sans-serif; color:{c["text"]}; }}
-      :root {{ --deep:{c["deep"]}; --elevated:{c["elevated"]}; --accent:{c["accent"]}; --accent-dim:{c["accent_dim"]};
-               --coral:{c["coral"]}; --soft:{SOFT_TEXT}; --hair:rgba(255,255,255,{HAIRLINE_ALPHA}); }}
+      body {{ font-family:var(--f-body), sans-serif; color:var(--text); }}
+      :root {{ --coral:var(--danger); --soft:var(--overlay-text-soft); --hair:rgba(var(--text-rgb), {HAIRLINE_ALPHA}); }}
       .capa-overlay {{ position:absolute; inset:0; pointer-events:none; }}
       .escena {{ position:absolute; left:0; top:0; width:{DESIGN_SIZE[0]}px; height:{DESIGN_SIZE[1]}px;
                  transform:scale({scale:.6f}); transform-origin:0 0; }}
       .crece {{ overflow:hidden; }}
-      .serif {{ font-family:"Instrument Serif", serif; font-style:italic; font-weight:400; }}
+      .serif {{ font-family:var(--f-emphasis), serif; font-style:italic; font-weight:400; }}
       .ac {{ color:var(--accent); }}
       .panel {{ position:absolute; {edge}:90px; top:170px; width:560px; padding:38px 40px;
-               background:linear-gradient(160deg, {brand.rgba("elevated", 0.92)}, {brand.rgba("deep", 0.86)});
+               background:linear-gradient(160deg, rgba(var(--elevated-rgb), 0.92), rgba(var(--deep-rgb), 0.86));
                border:1px solid var(--hair); border-radius:24px;
                box-shadow:0 30px 80px rgba(0,0,0,0.45); }}
       .panel.centro {{ display:flex; flex-direction:column; align-items:center; padding:46px 40px 40px; }}
-      .chip {{ display:inline-flex; align-items:center; gap:10px; font-family:"JetBrains Mono", monospace;
+      .chip {{ display:inline-flex; align-items:center; gap:10px; font-family:var(--f-mono), monospace;
                font-weight:700; font-size:18px; letter-spacing:0.16em; text-transform:uppercase;
                color:var(--accent); margin-bottom:22px; }}
       .chip .dot {{ width:10px; height:10px; border-radius:50%; background:var(--accent);
                     box-shadow:0 0 14px var(--accent); }}
-      .h1 {{ font-family:"Montserrat", sans-serif; font-weight:800; font-size:62px; line-height:1.04; letter-spacing:-0.01em; }}
-      .h1.serif {{ font-family:"Instrument Serif", serif; font-weight:400; font-size:70px; color:var(--accent); line-height:1.0; margin-top:6px; }}
-      .h2 {{ font-family:"Montserrat", sans-serif; font-weight:800; font-size:52px; line-height:1.15; }}
+      .h1 {{ font-family:var(--f-titles), sans-serif; font-weight:800; font-size:62px; line-height:1.04; letter-spacing:-0.01em; }}
+      .h1.serif {{ font-family:var(--f-emphasis), serif; font-weight:400; font-size:70px; color:var(--accent); line-height:1.0; margin-top:6px; }}
+      .h2 {{ font-family:var(--f-titles), sans-serif; font-weight:800; font-size:52px; line-height:1.15; }}
       .h2 .serif {{ font-size:60px; }}
       .soft {{ font-size:26px; color:var(--soft); margin-top:18px; line-height:1.35; }}
-      .soft.serif {{ font-size:36px; color:{c["text"]}; }}
+      .soft.serif {{ font-size:36px; color:var(--text); }}
       .pill {{ display:block; width:fit-content; margin:12px 0; padding:14px 26px; border-radius:999px;
-               font-family:"Montserrat", sans-serif; font-weight:700; font-size:34px;
-               background:{brand.rgba("accent", 0.10)}; border:1.5px solid {brand.rgba("accent", 0.55)}; }}
+               font-family:var(--f-titles), sans-serif; font-weight:700; font-size:34px;
+               background:rgba(var(--accent-rgb), 0.10); border:1.5px solid rgba(var(--accent-rgb), 0.55); }}
       .tags {{ display:flex; gap:14px; margin-top:24px; }}
-      .tag {{ display:inline-block; padding:10px 20px; border-radius:12px; font-family:"Montserrat", sans-serif;
-              font-weight:700; font-size:26px; background:{brand.rgba("accent", 0.14)}; color:var(--accent);
-              border:1px solid {brand.rgba("accent", 0.45)}; margin-top:18px; }}
-      .tag.coral {{ background:{brand.rgba("coral", 0.12)}; color:var(--coral); border-color:{brand.rgba("coral", 0.5)}; }}
-      .neq {{ font-family:"Montserrat", sans-serif; font-weight:900; font-size:110px; line-height:1; color:var(--coral); margin:4px 0; }}
+      .tag {{ display:inline-block; padding:10px 20px; border-radius:12px; font-family:var(--f-titles), sans-serif;
+              font-weight:700; font-size:26px; background:rgba(var(--accent-rgb), 0.14); color:var(--accent);
+              border:1px solid rgba(var(--accent-rgb), 0.45); margin-top:18px; }}
+      .tag.coral {{ background:rgba(var(--danger-rgb), 0.12); color:var(--coral); border-color:rgba(var(--danger-rgb), 0.5); }}
+      .neq {{ font-family:var(--f-titles), sans-serif; font-weight:900; font-size:110px; line-height:1; color:var(--coral); margin:4px 0; }}
       .piramide {{ display:flex; flex-direction:column; align-items:center; gap:7px; margin-top:6px; }}
       .capa {{ height:62px; display:flex; align-items:center; justify-content:center; gap:12px;
-               background:var(--elevated); border-top:1px solid {brand.rgba("accent", 0.35)};
-               background-image:linear-gradient(180deg, {brand.rgba("accent", 0.22)}, {brand.rgba("accent", 0.06)}); }}
-      .capa .n {{ font-family:"JetBrains Mono", monospace; font-weight:700; font-size:18px; color:var(--accent); }}
-      .capa .t {{ font-family:"Montserrat", sans-serif; font-weight:800; font-size:24px; }}
+               background:var(--elevated); border-top:1px solid rgba(var(--accent-rgb), 0.35);
+               background-image:linear-gradient(180deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.06)); }}
+      .capa .n {{ font-family:var(--f-mono), monospace; font-weight:700; font-size:18px; color:var(--accent); }}
+      .capa .t {{ font-family:var(--f-titles), sans-serif; font-weight:800; font-size:24px; }}
       .tiles {{ display:flex; gap:18px; flex-wrap:wrap; }}
       .tiles.seis {{ gap:14px; }}
-      .tile {{ width:132px; height:132px; border-radius:22px; background:rgba(255,255,255,0.06);
+      .tile {{ width:132px; height:132px; border-radius:22px; background:rgba(var(--text-rgb), 0.06);
                border:1px solid var(--hair); display:flex; align-items:center; justify-content:center; }}
       .tiles.seis .tile {{ width:146px; height:110px; }}
       .tile svg {{ width:62%; height:62%; }}
-      .tile.mas {{ width:150px; font-family:"Montserrat", sans-serif; font-weight:700; font-size:24px; color:var(--soft); text-align:center; }}
+      .tile.mas {{ width:150px; font-family:var(--f-titles), sans-serif; font-weight:700; font-size:24px; color:var(--soft); text-align:center; }}
       .linea {{ height:4px; margin-top:22px; border-radius:2px; transform-origin:left center;
-                background:linear-gradient(90deg, var(--accent), {brand.rgba("accent", 0.2)}); }}
+                background:linear-gradient(90deg, var(--accent), rgba(var(--accent-rgb), 0.2)); }}
       .anillo {{ position:relative; width:380px; height:380px; display:flex; align-items:center; justify-content:center; }}
       .pt {{ position:absolute; left:calc(50% - 9px); top:calc(50% - 9px); width:18px; height:18px; border-radius:50%;
              background:var(--accent); box-shadow:0 0 16px var(--accent); }}
-      .v360 {{ font-family:"Montserrat", sans-serif; font-weight:900; font-size:104px; }}
+      .v360 {{ font-family:var(--f-titles), sans-serif; font-weight:900; font-size:104px; }}
       .steps {{ display:flex; gap:16px; margin-top:22px; }}
-      .steps span {{ width:46px; height:46px; border-radius:50%; border:3px solid var(--accent); background:{brand.rgba("accent", 0.18)}; }}
-      .abc {{ position:relative; display:inline-block; margin-top:18px; font-family:"Montserrat", sans-serif;
-              font-weight:900; font-size:120px; color:rgba(255,255,255,0.85); line-height:1; }}
+      .steps span {{ width:46px; height:46px; border-radius:50%; border:3px solid var(--accent); background:rgba(var(--accent-rgb), 0.18); }}
+      .abc {{ position:relative; display:inline-block; margin-top:18px; font-family:var(--f-titles), sans-serif;
+              font-weight:900; font-size:120px; color:rgba(var(--text-rgb), 0.85); line-height:1; }}
       .abc.mediana {{ font-size:84px; }}
       .abc.chica {{ font-size:60px; }}
       .tacha {{ position:absolute; left:-12px; right:-12px; top:50%; height:12px; margin-top:-6px; border-radius:6px;
                 background:var(--coral); transform-origin:left center; }}
       .lowerthird {{ position:absolute; {edge}:90px; bottom:110px; display:flex; align-items:center; gap:22px;
                      padding:22px 34px 22px 26px; border-radius:22px;
-                     background:linear-gradient(160deg, {brand.rgba("elevated", 0.92)}, {brand.rgba("deep", 0.88)}); border:1px solid var(--hair); }}
+                     background:linear-gradient(160deg, rgba(var(--elevated-rgb), 0.92), rgba(var(--deep-rgb), 0.88)); border:1px solid var(--hair); }}
       .lt-bar {{ width:6px; height:84px; border-radius:3px; background:var(--accent); transform-origin:center bottom; }}
       .lt-iso {{ width:72px; height:72px; object-fit:contain; }}
-      .lt-nombre {{ font-family:"Montserrat", sans-serif; font-weight:800; font-size:44px; line-height:1.05; }}
+      .lt-nombre {{ font-family:var(--f-titles), sans-serif; font-weight:800; font-size:44px; line-height:1.05; }}
       .lt-rol {{ font-size:24px; color:var(--soft); margin-top:6px; }}
-      .velo {{ position:absolute; inset:0; background:linear-gradient({veil_angle}deg, {brand.rgba("deep", 0.96)} 0%, {brand.rgba("deep", 0.86)} 45%, {brand.rgba("deep", 0.35)} 100%); }}
+      .velo {{ position:absolute; inset:0; background:linear-gradient({veil_angle}deg, rgba(var(--deep-rgb), 0.96) 0%, rgba(var(--deep-rgb), 0.86) 45%, rgba(var(--deep-rgb), 0.35) 100%); }}
       .outro {{ position:absolute; {edge}:120px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:34px; }}
       .ou-iso {{ width:150px; height:150px; object-fit:contain; }}
-      .ou-txt {{ font-family:"Montserrat", sans-serif; font-weight:800; font-size:96px; line-height:1; }}
+      .ou-txt {{ font-family:var(--f-titles), sans-serif; font-weight:800; font-size:96px; line-height:1; }}
       .ou-txt .serif {{ font-size:112px; }}'''
 
 
-FONTS = (
-    'https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900'
-    '&family=Inter:wght@400;500;600&family=Instrument+Serif:ital@1'
-    '&family=JetBrains+Mono:wght@500;700&display=swap'
-)
 GSAP = 'https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js'
 
 
@@ -877,8 +888,7 @@ def document(overlays_html, timeline_js, defs, duration, side, brand, stage):
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width={width}, height={height}" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="{FONTS}" rel="stylesheet">
+    {studio_config.theme_head()}
     <script src="{GSAP}"></script>
     <style>{stylesheet(brand, side, stage)}
     </style>

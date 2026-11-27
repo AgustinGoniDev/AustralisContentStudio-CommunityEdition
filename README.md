@@ -15,7 +15,9 @@ Todo con tu marca: tus colores, tu voz, tus temas.
   `winget install Gyan.FFmpeg`). Si `/chequeo` dice que a tu ffmpeg le faltan filtros, te dice
   también cómo conseguir una compilación completa.
 - git
-- Node.js 22.13 o superior, solo para conectar YouTube y para el panel
+- Node.js 22.13 o superior, para conectar YouTube, el panel, las ediciones con tarjetas y el tablero
+- Google Chrome, para las ediciones con tarjetas (si no está, se baja un navegador propio la primera
+  vez)
 
 Funciona en macOS (la plataforma principal, Apple Silicon) y en Windows. Con una placa NVIDIA en
 Windows, el video se codifica por GPU; en Mac, con VideoToolbox. Sin ninguna de las dos, cae a
@@ -100,9 +102,11 @@ Todo es texto en tu repositorio: se lee sin este sistema y es tuyo.
 El estudio trae el método completo para producir videos de YouTube (`method/`), con capacidades
 para cada paso: buscar videos que le ganaron a su canal sobre tus temas (`investigar-yt-tema`, en 15
 idiomas y sin API), planificar la semana (`planificar-semana-youtube`), producir el guion paso a paso
-con tu aprobación (`claude --agent generar-yt-video`), editar (`editar-yt-low`) y publicar la
-descripción, los links con UTM y los capítulos en tu canal (`publicar-yt-video`). Después, el
-email, el post de LinkedIn, los clips y los reels. Las piezas de la semana quedan en
+con tu aprobación (`claude --agent generar-yt-video`), armar la presentación que mostrás en cámara
+(`armar-presentacion-yt` o, como tablero, `armar-presentacion-canvas`), editar (`editar-yt-mid` para
+la presentación, con tarjetas animadas; `editar-yt-low` para el cuerpo) y publicar la descripción, los links con UTM y los capítulos en tu canal (`publicar-yt-video`). Después, el
+email, el post de LinkedIn, los clips, los reels (`editar-reel-low`, o `editar-reel-mid` con
+tarjetas, el texto del gancho y la placa final) y los carruseles (`armar-carrusel`). Las piezas de la semana quedan en
 `workspace/piezas.json`; nada se publica sin tu sí.
 
 **El panel**, para revisar los clips en una pantalla, aprobarlos y programarlos: `npm --prefix panel install`
@@ -142,7 +146,9 @@ el estudio nunca te las pide en el chat ni las lee.
   - `reading_days`: a cuántos días de publicada se lee cada pieza.
 - **`.env`** guarda las claves. `/conectar` lo crea desde `.env.example`; completá solo lo que uses.
 - **`brand/brand.json`** guarda tu marca. Arranca con la paleta de Australis como tema de partida, y
-  el arranque la reemplaza por la tuya.
+  el arranque la reemplaza por la tuya. Todo lo que se diseña sale de ahí: los subtítulos, las
+  tarjetas animadas, las presentaciones, el tablero y el carrusel toman tus colores, tus tipografías
+  y tu logo. Para sumar una tipografía propia, `brand/fonts/LEEME.md`.
 
 No guardes el repositorio en una carpeta sincronizada (OneDrive, iCloud, Dropbox, Google Drive): los
 videos y los renders pesan gigas. `/chequeo` te avisa si lo está.
