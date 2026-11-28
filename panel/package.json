@@ -1,6 +1,6 @@
 {
   "name": "content-studio-panel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "El panel local del estudio de contenido: correr los clips de un video, revisarlos, aprobarlos y programarlos en GoHighLevel.",
   "engines": {

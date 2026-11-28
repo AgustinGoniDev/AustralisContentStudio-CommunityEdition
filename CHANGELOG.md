@@ -4,10 +4,11 @@ Este archivo registra los cambios de cada versión. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Semantic Versioning](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [0.2.0] - 2026-11-28
 
-Para quien no usa nunca una terminal: todo pasa en la app de Claude, y Claude hace los pasos
-técnicos con un sí de la persona.
+Cero fricción para quien no usa nunca una terminal: todo pasa en la app de Claude (o en la de
+Codex), y el asistente hace los pasos técnicos con un sí de la persona. Probado en Windows; ver «Sin
+probar», sobre todo Codex, que no se probó con Codex real.
 
 ### Agregado
 
@@ -30,6 +31,23 @@ técnicos con un sí de la persona.
   `tools/setup/panel.py` levanta el panel en segundo plano y abre el navegador.
 - `docs/bienvenida.md`, el mensaje para quien recibe el estudio, y `docs/para-quien-comparte.md`, el
   riesgo del permiso de escritura de un colaborador y cómo cerrarlo.
+- **El feedback de la persona sobre cualquier pieza.** Lo que dice en el chat de una edición, un reel,
+  un guion, un email o un carrusel («el subtítulo es muy grande») queda al lado de la pieza
+  (`feedback.jsonl`, con la forma de `docs/workspace.md`), la pieza se rehace con ese cambio y, si se
+  repite o la persona lo pide, el sistema ofrece volverlo una regla de `brand/reglas.md` o un cambio de
+  la capacidad con `mejorar-capacidad`, que se aplica solo con su sí. `CLAUDE.md` le dice que lo haga
+  sin que se lo pidan. `tools/content/feedback.py` suma `anotar`, `actualizar` y `piezas`.
+- **Codex.** `AGENTS.md` en la raíz: si lo lee Codex, prepara el estudio solo y sigue con el arranque
+  como lo dice `CLAUDE.md`, con las equivalencias de lo que cambia. `tools/setup/codex.py` copia las
+  capacidades a `.agents/skills/` con el frontmatter que pide Codex, convierte los dos agents en skills
+  y anota `"assistant": "codex"` en `config.json`; es idempotente, pone al día las copias después de una
+  actualización, no toca skills que no generó, frena ante una copia editada a mano y tiene `--check`,
+  que `/chequeo` informa. Corrido desde Claude Code no cambia el asistente.
+- **El panel elige los momentos con el asistente de `config.json`** (`panel/lib/asistente.ts`):
+  `claude`, la llamada sellada de siempre, o `codex`, con `codex exec` en solo lectura, sin ejecutar
+  comandos ni buscar en la web, sin la configuración del usuario y con la entrada por stdin. Los dos
+  devuelven el mismo texto y fallan con el mismo error; la construcción de los argumentos de los dos
+  tiene pruebas, y una corrida de punta a punta contra un CLI simulado (por un `.cmd` en Windows).
 
 ### Cambiado
 
@@ -37,6 +55,13 @@ técnicos con un sí de la persona.
 - `/chequeo` da como arreglo el instalador, no comandos de Homebrew o winget, y en Mac revisa git sin
   abrir la ventana de Apple.
 - `pyproject.toml` fija en `[tool.uv]` que el extra `gpu` resuelva versiones con ruedas de Windows.
+- **La nota de un clip ya no se pierde**: el veredicto que se reemplaza (al rehacer el clip o al
+  cambiar de opinión) pasa al historial del clip con su nota, y `feedback.py clips` y
+  `mejorar-capacidad` lo leen.
+- `/chequeo` se pasa solo al Python de `.venv` cuando lo corre otro (Codex, una terminal propia) e
+  informa el CLI del asistente que usa el panel (`claude` o `codex`) y el estado de las skills de
+  Codex. Si no encuentra `claude` en el PATH, el panel lo busca donde lo deja el instalador oficial.
+- Los textos del panel ya no mandan a «Claude Code»: dicen qué pedir en el chat del estudio.
 
 ### Sin probar
 
@@ -45,6 +70,15 @@ técnicos con un sí de la persona.
 - Windows sin Git for Windows (la app con PowerShell) y la instalación de Git for Windows con winget.
 - Crear un repositorio real en GitHub y el primer push (probado con un `gh` falso y repositorios
   locales).
+- **Codex: sin probar con Codex real.** No estaba instalado en la máquina de prueba. La conversión se
+  verificó contra la documentación oficial de Codex (dónde busca las skills de un repositorio, el
+  frontmatter, `AGENTS.md`, `codex exec` y sus banderas, los hooks) y de forma estructural: las 29
+  skills generadas se leen como YAML válido con solo `name` y `description`, y sus archivos coinciden
+  byte a byte con los originales. `codex exec` desde el panel se probó contra un CLI simulado. Falta:
+  que Codex cargue las skills de `.agents/skills/`, una corrida real de `codex exec` con una cuenta, el
+  arranque entero en la app de Codex y Codex en macOS.
+- Una sesión real en la que la persona da feedback sobre una pieza y el sistema lo registra, la
+  rehace y ofrece la regla: se probaron las herramientas, no la conversación.
 
 ## [0.1.0] - 2026-11-27
 

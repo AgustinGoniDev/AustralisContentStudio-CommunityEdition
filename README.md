@@ -163,7 +163,7 @@ puede instalar, te pregunta si lo instala. Los problemas comunes están al final
 
 ## Versión
 
-`0.1.0`. Lo que trae cada versión y lo que todavía no está probado, en [`CHANGELOG.md`](CHANGELOG.md).
+`0.2.0`. Lo que trae cada versión y lo que todavía no está probado, en [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Créditos
 
