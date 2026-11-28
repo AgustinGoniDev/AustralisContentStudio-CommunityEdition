@@ -1,10 +1,13 @@
 # Australis Content Studio — Community Edition
 
-Un estudio de contenido que corre adentro de Claude Code. Le pasás la grabación de un video largo y
-te devuelve los clips verticales con subtítulos, título y cierre; te edita el video de YouTube y los
+Un estudio de contenido que corre adentro de Claude. Le pasás la grabación de un video largo y te
+devuelve los clips verticales con subtítulos, título y cierre; te edita el video de YouTube y los
 reels con el audio limpio y nivelado; te ayuda a investigar, planificar y guionar la semana; y deja
 cada pieza en una carpeta para que decidas qué sale. Todo con tu marca: tus colores, tu voz, tus
 temas.
+
+**No hace falta saber de programación ni abrir una terminal.** Hablás con Claude en su app; lo
+técnico lo hace Claude, después de preguntarte.
 
 ## Qué trae
 
@@ -20,97 +23,64 @@ temas.
   reels y guías descargables, como borradores.
 - **Un panel local** para revisar los clips en una pantalla, aprobarlos o descartarlos y programarlos
   en TikTok, YouTube Shorts e Instagram con GoHighLevel (opcional).
-- **Tu marca en el repositorio.** Una entrevista escribe tu perfil, tu público, tu voz, tus temas y
-  tu identidad visual en `brand/`, y todo lo que se produce sale de ahí.
-- **Herramientas para hacerlo tuyo.** `/capacidad` convierte un proceso que hacés a mano en una
-  capacidad nueva; `/mejorar-capacidad` ajusta una con la evidencia de su uso; `/agregar-conexion`
-  suma un servicio.
+- **Tu marca en tu repositorio.** El estudio lee lo que ya tenés escrito (tu web, tu bio, tus posts,
+  tu manual de marca), te muestra lo que entendió y te pregunta solo lo que falta. Todo lo que se
+  produce sale de ahí.
+- **Herramientas para hacerlo tuyo.** Que el estudio aprenda un proceso que hoy hacés a mano, que
+  ajuste una capacidad con lo que no te gustó, o que se conecte con un servicio nuevo.
 
 Nada se publica solo: las capacidades redactan, editan y dejan archivos; qué sale y cuándo lo decidís
 vos.
 
 ## Qué necesitás
 
-- [Claude Code](https://claude.com/claude-code), con tu sesión iniciada
-- Python 3.10 o superior, y [`uv`](https://docs.astral.sh/uv/) (recomendado) o `pip`
-- `ffmpeg` y `ffprobe`, compilados con libass (en Mac, `brew install ffmpeg`; en Windows,
-  `winget install Gyan.FFmpeg`). Si `/chequeo` dice que a tu ffmpeg le faltan filtros, te dice
-  también cómo conseguir una compilación completa.
-- git
-- Node.js 22.13 o superior, para el panel, conectar YouTube, las ediciones con tarjetas y el tablero
-- Google Chrome, para las ediciones con tarjetas (si no está, se baja un navegador propio la primera
-  vez)
+- Una computadora con **macOS** (Apple Silicon) o **Windows**.
+- **La app de Claude**, con un plan que incluya Claude Code (Pro, Max o superior). El estudio se usa
+  en su pestaña **Code**.
+- **Una cuenta de GitHub** (gratis), si querés guardar tu trabajo en la nube. Es opcional.
 
-**Funciona en macOS (Apple Silicon) y en Windows.** Con una placa NVIDIA en Windows, el video se
-codifica y se transcribe por GPU; en Mac, se codifica con VideoToolbox y se transcribe por CPU. Sin
-ninguna de las dos, cae a `libx264`, que tarda más y da el mismo resultado.
+Nada más. Lo que haga falta para editar video (Python, ffmpeg, Node, el navegador que dibuja los
+subtítulos) lo instala Claude la primera vez, **dentro de la carpeta del estudio, sin pedirte la
+contraseña de tu computadora**. Con una placa NVIDIA en Windows, el video se codifica y se transcribe
+por GPU; en Mac, se codifica con VideoToolbox. Sin ninguna de las dos, tarda más y sale igual.
 
-## Cómo arrancar, en tres pasos
+## Cómo arrancar
 
-**1. Cloná el repositorio e instalá las dependencias.**
-
-```bash
-git clone <url-de-este-repositorio> content-studio
-cd content-studio
-git remote rename origin upstream   # así no empujás tu trabajo acá, y podés traer actualizaciones
-```
-
-Con `uv`:
-
-```bash
-uv sync
-uv run playwright install chromium
-```
-
-O con `venv` y `pip`:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate           # en Windows: .venv\Scripts\activate
-pip install -e .
-playwright install chromium
-```
-
-Extras opcionales: con una placa NVIDIA en Windows, para transcribir por GPU, `uv sync --extra gpu`
-o `pip install -e ".[gpu]"`; para bajar videos de YouTube, `full`; para generar imágenes con OpenAI,
-`images`.
-
-No lo clones dentro de una carpeta sincronizada (OneDrive, iCloud, Dropbox, Google Drive): los videos
-y los renders pesan gigas.
-
-**2. Abrí Claude Code en la raíz del repositorio.** Siempre ahí: los permisos y las reglas del
-estudio son de esta carpeta. Con `venv`, desde la terminal donde lo activaste.
-
-```bash
-claude
-```
-
-**3. Corré `/chequeo` y después `/arranque`.**
-
-```
-/chequeo     revisa tu máquina de verdad y te dice qué falta, y si se arregla con un comando
-/arranque    la entrevista de marca, y tus primeros clips
-/conectar    opcional: YouTube, GoHighLevel u OpenAI, uno por vez y con una prueba real
-```
+1. **Conseguí la carpeta del estudio.** Si alguien te lo compartió, seguí
+   [`docs/bienvenida.md`](docs/bienvenida.md): ahí está cada paso, desde crear la cuenta de GitHub.
+   No la guardes dentro de una carpeta que se sincroniza (iCloud, OneDrive, Dropbox, Google Drive):
+   los videos pesan mucho.
+2. **Abrila en la app de Claude**: pestaña **Code**, en la fila de abajo del cuadro de texto elegí el
+   entorno **Local** y, en el control de la carpeta, **Open folder…**.
+3. **Escribí «empecemos».**
 
 ## Qué pasa en el arranque
 
-Alrededor de una hora, en una sentada o en varias. **Podés cortar cuando quieras**: el estudio
-anota dónde quedaste y, la próxima vez que corrés `/arranque`, retoma ahí sin repetir nada.
+Alrededor de una hora, en una sentada o en varias. **Podés cortar cuando quieras**: el estudio anota
+dónde quedaste y, la próxima vez que escribís «sigamos», retoma ahí sin repetir nada.
 
-**Te entrevista sobre tu marca**, una pregunta por vez, como una conversación: quién sos y qué
-vendés, a quién le hablás, cómo hablás, de qué temas, tu identidad visual y tus canales. Lo que no
-sepas se anota como pendiente; nada se inventa. Al cerrar cada tema, ves el archivo que se escribió.
-
-**Termina con tus primeros clips**, de un video tuyo, con tus colores y tu marca de agua. Tené a
-mano una grabación de **diez minutos o más**, sin subtítulos quemados: los criterios esperan un
-momento que se sostenga solo cada tres minutos, y una grabación de uno o dos minutos suele no dar
-ninguno. Antes de renderizar te muestra qué momentos eligió y por qué, para que decidas.
+1. **Deja tu computadora lista.** Prueba de verdad lo que hace falta y, si falta algo, te pregunta
+   una sola vez si lo instala. En una Mac puede abrirse una ventana de Apple para instalar unas
+   herramientas: tocás «Instalar» y esperás. En Windows, si falta git, te pide cerrar y abrir la app.
+2. **Protege tu trabajo.** Deja el repositorio del estudio solo como fuente de actualizaciones: lo que
+   hagas nunca se sube ahí.
+3. **Aprende de lo que ya tenés.** Te abre una carpeta para que sueltes tu bio, tu oferta, posts o
+   guiones que suenen a vos, transcripciones, tu manual de marca o tu logo; también le podés pasar el
+   link de tu web o de tu canal. Escribe un borrador de tu marca, te muestra un resumen corto y te
+   pregunta solo lo que falta, de a una pregunta. **Nada se guarda sin tu sí.** Si no tenés nada
+   escrito, te hace una entrevista corta.
+4. **Te arma tus primeros clips**, de un video tuyo, con tus colores y tu marca de agua. Tené a mano
+   una grabación de **diez minutos o más**, sin subtítulos quemados: los criterios esperan un momento
+   que se sostenga solo cada tres minutos, y una grabación de uno o dos minutos suele no dar ninguno.
+   Antes de renderizar te muestra qué momentos eligió y por qué.
+5. **Guarda tu marca**, y si querés, en un repositorio privado de tu cuenta de GitHub: te muestra un
+   código, te abre la página de GitHub donde lo pegás y crea el repositorio por vos.
 
 Lo que queda:
 
 ```
 brand/
+├── sources/        lo que dejaste para que el estudio te conozca
 ├── perfil.md       quién sos, qué vendés, qué defendés
 ├── avatar.md       a quién le hablás: su dolor, sus objeciones, cómo habla
 ├── voz.md          cómo hablás, y lo que nunca
@@ -128,32 +98,25 @@ Todo es texto en tu repositorio: se lee sin este sistema y es tuyo.
 ## Después del arranque
 
 Pedí lo que necesitás en palabras: «sacá clips de este video», «editá el reel», «planificá la semana
-de YouTube», «escribí el mail del video». La tabla «Te piden… → capacidad» de `CLAUDE.md` dice qué
-capacidad responde a cada pedido.
+de YouTube», «escribí el mail del video», «abrí la carpeta de los clips». Claude elige la capacidad
+que corresponde (la tabla «Te piden… → capacidad» de [`CLAUDE.md`](CLAUDE.md)) y te abre las carpetas
+y los archivos cuando hace falta.
 
-**[`GUIA.md`](GUIA.md)** cuenta cómo está armado el estudio, el recorrido de punta a punta (investigar,
-planificar, guionar, grabar, editar, clips, publicar y medir) y dónde se cambia cada cosa: la marca,
-la voz, el estilo de edición, las reglas, los umbrales, una conexión o una capacidad nueva. También,
-cómo traer las actualizaciones y qué hacer si algo falla.
+Para guardar lo que cambiaste, pedí «guardá mi marca» o «subí los cambios a mi GitHub».
 
 ## El panel
 
-Una página local para trabajar los clips sin escribir comandos: elegís una grabación, el panel saca
-los clips con los mismos criterios que Claude Code, los mirás uno por uno, los aprobás o descartás y,
-si conectaste GoHighLevel, los programás. Un calendario muestra lo programado.
+Una página local para trabajar los clips en una pantalla: elegís una grabación, el panel saca los
+clips con los mismos criterios, los mirás uno por uno, los aprobás o descartás y, si conectaste
+GoHighLevel, los programás. Un calendario muestra lo programado.
 
-```bash
-npm --prefix panel install          # la primera vez
-npm --prefix panel run build        # la primera vez, y después de cada actualización
-npm --prefix panel run start
-```
-
-Abrís `http://127.0.0.1:3000`. Corre solo en tu computadora, sin cuenta ni login. El detalle de cada
-pantalla, en [`panel/LEEME.md`](panel/LEEME.md).
+Pedile a Claude **«abrí el panel»**: lo prepara la primera vez y te lo abre en el navegador. Corre
+solo en tu computadora, sin cuenta ni login. El detalle de cada pantalla, en
+[`panel/LEEME.md`](panel/LEEME.md).
 
 ## Conexiones (opcionales)
 
-`/conectar` conecta, de a una y con una prueba real cada una:
+Pedí «conectá YouTube» (o GoHighLevel, u OpenAI) y Claude te guía, de a una y con una prueba real:
 
 - **YouTube**, con un cliente OAuth tuyo de Google Cloud (te guía paso a paso): para publicar y
   medir los videos de tu canal.
@@ -161,37 +124,35 @@ pantalla, en [`panel/LEEME.md`](panel/LEEME.md).
   panel.
 - **OpenAI**: para generar imágenes, con costo por uso.
 
-Sin ninguna, los clips y la edición andan igual. Las claves van en `.env`, que pegás vos en el editor:
-el estudio nunca te las pide en el chat ni las lee.
+Sin ninguna, los clips y la edición andan igual. Las claves van en un archivo que Claude te abre para
+que las pegues vos: el estudio nunca te las pide en el chat ni las lee.
 
 ## Configuración
 
-- **`config.json`** guarda lo que no es secreto. Las rutas relativas se resuelven desde la raíz del
-  repositorio. El arranque completa lo que haga falta.
-  - `language` y `timezone`: el idioma de la transcripción y de los textos, y la hora de lo que se
-    programa.
-  - `folders.recordings`: donde tu programa de grabación deja los videos.
-  - `folders.clips_source`: donde están las grabaciones verticales de las que salen los clips
-    (opcional).
-  - `folders.edited`: donde se entrega el video de YouTube terminado.
-  - `folders.music`: tu biblioteca de música con licencia, para los reels y los clips (opcional).
-  - `layout.camera_column`: la columna de la cámara en la escena dividida, en píxeles de un cuadro
-    del ancho indicado (`[desde, ancho]`). La usan los subtítulos en formato `16:9-columna`.
-  - `utm`: los links de tus videos. `destinations` lleva un destino por cada lugar al que llevás a
-    la gente (tu web, tu recurso), con su link y su llamado; `source` y `medium` son los UTM fijos.
-    `publicar-yt-video` te los pide la primera vez.
-  - `outliers`: la vara de un video de referencia (vistas, minutos, mediana del canal, múltiplo).
-  - `reels`: el ritmo de habla y el largo de un reel nativo.
-  - `reading_days`: a cuántos días de publicada se lee cada pieza.
-- **`.env`** guarda las claves. `/conectar` lo crea desde `.env.example`; completá solo lo que uses.
+Casi todo se cambia pidiéndolo («cambiá el color de los subtítulos», «mis grabaciones están en otra
+carpeta»). Por si querés mirar:
+
+- **`config.json`** guarda lo que no es secreto: el idioma, la zona horaria, dónde están tus
+  grabaciones y tu música, los destinos de los links de tus videos, la vara de los outliers, el largo
+  de los reels y a cuántos días se lee cada pieza. El arranque completa lo que haga falta.
+- **`.env`** guarda las claves de las conexiones. Lo crea la conexión que la necesite.
 - **`brand/brand.json`** guarda tu marca. Arranca con la paleta de Australis como tema de partida, y
-  el arranque la reemplaza por la tuya. Los subtítulos, las tarjetas animadas, las presentaciones, el
-  tablero y el carrusel toman tus colores, tus tipografías y tu logo.
+  el arranque la reemplaza por la tuya.
+
+El detalle de cada clave está en [`GUIA.md`](GUIA.md#3-dónde-se-cambia-cada-cosa).
 
 ## Si algo falla
 
-Corré `/chequeo`. Prueba la máquina de verdad y te dice qué falta. Los problemas comunes y su arreglo
-están al final de [`GUIA.md`](GUIA.md#5-si-algo-falla).
+Decile a Claude **«revisá mi máquina»**. Prueba la computadora de verdad, te dice qué falta y, si se
+puede instalar, te pregunta si lo instala. Los problemas comunes están al final de
+[`GUIA.md`](GUIA.md#6-si-algo-falla).
+
+## Para quien lo modifica o lo comparte
+
+- [`GUIA.md`](GUIA.md): cómo está armado el estudio, dónde se cambia cada cosa, cómo se instala a mano
+  desde una terminal, cómo se traen las actualizaciones y qué hacer si algo falla.
+- [`docs/para-quien-comparte.md`](docs/para-quien-comparte.md): antes de invitar a alguien a tu
+  repositorio.
 
 ## Versión
 

@@ -7,16 +7,24 @@ Corre en tu computadora (`127.0.0.1`), sin cuenta y sin login, y lee y escribe e
 ## Qué necesita
 
 - **Node.js 22.13 o superior.** La base de datos del panel es SQLite y viene con Node: no hay que
-  instalar ni levantar nada más.
+  instalar ni levantar nada más. Si la máquina no lo tiene, el que instala `/chequeo` en `.tools/node`
+  sirve; el panel encuentra primero los programas de `.tools/`.
 - **Lo mismo que los clips**: Python con las dependencias del estudio, ffmpeg y ffprobe. `/chequeo`
   en Claude Code dice si falta algo.
-- **Claude Code instalado y con tu sesión iniciada**, para el paso que elige los momentos (ver
-  «Clips»). Corre con tu suscripción, sin herramientas y sin leer nada de tu máquina.
+- **Claude Code en la terminal, con tu sesión iniciada**, para el paso que elige los momentos (ver
+  «Clips»). Corre con tu suscripción, sin herramientas y sin leer nada de tu máquina. La app de
+  escritorio no instala el comando `claude`: `python tools/setup/install.py run --only claude` lo
+  instala con el instalador oficial. Sin él, el resto del panel anda, y los clips se piden en el chat.
 - **GoHighLevel, opcional**, para Publicar y el Calendario. Sin él, los clips andan igual.
 
 ## Cómo se arranca
 
-La primera vez, desde la raíz del repositorio:
+**Pedile a Claude «abrí el panel».** Corre `python tools/setup/panel.py start`, que instala lo que el
+panel necesita la primera vez (`npm ci`), lo compila si cambió desde la última vez, lo deja corriendo
+en segundo plano y te lo abre en el navegador. `panel.py estado` dice si está corriendo y
+`panel.py stop` lo apaga. Si falta Node, `/chequeo` lo instala en `.tools/node`, sin contraseña.
+
+A mano, la primera vez, desde la raíz del repositorio:
 
 ```bash
 npm --prefix panel install

@@ -33,8 +33,12 @@ workspace/
 ├── clips/, editar/            los clips y las ediciones (sacar-clips, armar-clips, editar-*)
 ├── recordings/, edited/       las grabaciones y los videos terminados, si config.json no apunta a otro lado
 ├── panel.db                   la base del panel (SQLite): veredictos de los clips y publicaciones por red
-├── .panel/                    las corridas del panel en curso y su bitácora (bitacora.jsonl)
-└── arranque.md                el estado de la entrevista de marca
+├── .panel/                    las corridas del panel en curso y su bitácora (bitacora.jsonl); el
+│                              servidor que levanta tools/setup/panel.py (server.pid, server.port, server.log)
+├── .github/                   el login de GitHub en curso de tools/setup/github.py (login.log, login.pid)
+├── sources/                   las fuentes de la persona que no se versionan (datos de terceros, PDF pesados)
+├── arranque/borrador/         los borradores de brand/ que esperan el sí de la persona
+└── arranque.md                el estado del arranque: fases, fuentes leídas, borradores, dónde retomar
 ```
 
 `<fecha>` es `AAAA-MM-DD`; `<lunes>`, la fecha del lunes de la semana que se planifica. `<slug>` va en

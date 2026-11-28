@@ -1,8 +1,8 @@
 # Guía del estudio
 
-Cómo está armado el estudio, cómo se usa de punta a punta y dónde se cambia cada cosa. No hace
-falta leerla entera: buscá la sección de lo que querés hacer. Para arrancar por primera vez, el
-[README](README.md).
+Cómo está armado el estudio, cómo se usa de punta a punta, dónde se cambia cada cosa y cómo se
+instala a mano. No hace falta leerla entera: buscá la sección de lo que querés hacer. Para arrancar
+por primera vez, el [README](README.md): ahí no hay ningún comando, porque los corre Claude.
 
 Casi todo se puede pedir en palabras dentro de Claude Code («cambiá el color de los subtítulos»,
 «sumá una regla para los clips»). Esta guía dice qué archivo toca cada pedido, para que sepas qué
@@ -27,6 +27,7 @@ panel/             la PANTALLA para revisar, aprobar y programar los clips
 
 brand/ + config.json   lo TUYO: tu marca, tu voz, tus reglas, tus carpetas. Lo leen todos
 workspace/             donde ATERRIZA lo que se produce. No se versiona
+.tools/                los programas que instaló el estudio sin contraseña. No se versiona
 ```
 
 - **`method/`** guarda los procesos genéricos: [producir un video de YouTube](method/producir-video-youtube.md),
@@ -182,11 +183,27 @@ los clips cierran sin llamado.
 
 ### Lo de esta máquina: `config.json`
 
-`language` (el idioma de la transcripción y de los textos), `timezone` (la hora de lo que se
-programa), `folders` (las grabaciones, la vertical para clips, los videos terminados, tu música),
-`layout.camera_column` (dónde está la cámara en la escena dividida) y `utm` (los destinos de los
-links de tus videos). Las rutas relativas se cuentan desde la raíz. El detalle de cada clave, en el
-[README](README.md#configuración).
+Lo que no es secreto. Las rutas relativas se cuentan desde la raíz del repositorio; el arranque
+completa lo que haga falta.
+
+- `language` y `timezone`: el idioma de la transcripción y de los textos, y la hora de lo que se
+  programa.
+- `folders.recordings`: donde tu programa de grabación deja los videos.
+- `folders.clips_source`: donde están las grabaciones verticales de las que salen los clips
+  (opcional).
+- `folders.edited`: donde se entrega el video de YouTube terminado.
+- `folders.music`: tu biblioteca de música con licencia, para los reels y los clips (opcional).
+- `layout.camera_column`: la columna de la cámara en la escena dividida, en píxeles de un cuadro del
+  ancho indicado (`[desde, ancho]`). La usan los subtítulos en formato `16:9-columna`.
+- `utm`: los links de tus videos. `destinations` lleva un destino por cada lugar al que llevás a la
+  gente (tu web, tu recurso), con su link y su llamado; `source` y `medium` son los UTM fijos.
+  `publicar-yt-video` te los pide la primera vez.
+- `outliers`: la vara de un video de referencia (vistas, minutos, mediana del canal, múltiplo).
+- `reels`: el ritmo de habla y el largo de un reel nativo.
+- `reading_days`: a cuántos días de publicada se lee cada pieza.
+
+Las claves de las conexiones van en `.env` (no se versiona): la crea `/conectar` desde
+`.env.example`, y Claude nunca la lee.
 
 ### Un nivel de edición nuevo
 
@@ -222,9 +239,80 @@ prueba real.
 
 ---
 
-## 4. Traer las actualizaciones
+## 4. Instalar a mano
 
-Si seguiste el README, el repositorio original es el remoto `upstream`. Para traer lo nuevo:
+Lo normal es que lo haga Claude: `/chequeo` prueba la máquina y, con un sí, instala lo que falta.
+Esto es para quien prefiere la terminal (en Windows, Git Bash).
+
+```bash
+git clone <url-de-este-repositorio> content-studio
+cd content-studio
+python tools/setup/github.py upstream     # el repositorio del estudio pasa a ser upstream, sin push
+sh tools/setup/bootstrap.sh               # uv, Python, dependencias, ffmpeg, Node, Chromium y git
+python tools/setup/check.py               # el chequeo: LISTO, CON AVISOS o BLOQUEADO
+```
+
+Si todavía no hay Python, el primer paso se hace después del segundo, o con
+`git remote rename origin upstream`.
+
+### Qué instala y dónde
+
+| Qué | Dónde | De dónde |
+|---|---|---|
+| uv | `.tools/bin/` | Los releases oficiales de Astral en GitHub |
+| Python 3.12 | La carpeta de usuario de uv (`uv python install`); no toca el Python del sistema | Las compilaciones que usa uv |
+| Las dependencias de Python | `.venv/` (`uv sync`) | PyPI |
+| ffmpeg y ffprobe, con libass | `.tools/bin/` | Martin Riedl en macOS y Linux; gyan.dev en Windows |
+| Node.js | `.tools/node/` | nodejs.org |
+| La GitHub CLI (solo para crear tu repositorio) | `.tools/bin/` | Los releases oficiales de GitHub |
+| El Chromium de Playwright | La carpeta de usuario de Playwright | Playwright |
+| git | macOS: las herramientas de desarrollo de Apple (abre su ventana); Windows: Git for Windows en tu usuario, con winget | Apple; Git for Windows |
+| Claude Code en la terminal (opcional, lo usa el panel) | `~/.local/bin` | El instalador oficial de Anthropic |
+
+Nada pide contraseña ni permisos de administrador. Las versiones y los sha256 de cada descarga están
+en [`tools/setup/downloads.json`](tools/setup/downloads.json) (uv, también en `bootstrap.sh`, que corre
+antes de que haya Python); una descarga que no coincide se borra sin instalarse. Para subir una
+versión, se cambian la url y el sha256 juntos, con el sha256 que publica la fuente, y se corre
+`tools/setup/test_install.py`.
+
+- `python tools/setup/install.py plan` dice qué falta y cómo se instalaría, sin cambiar nada.
+- `python tools/setup/install.py run [--only ffmpeg,node,gh,chromium,git,gpu,claude] [--dry-run]`
+  instala. Sin `--only`: git, ffmpeg, Node, Chromium y, con una placa NVIDIA sin sus librerías,
+  las de CUDA.
+- `sh tools/setup/bootstrap.sh --dry-run` dice qué haría el camino entero.
+
+**El PATH.** Los motores (`tools/studio_config.py`) y el panel buscan primero en `.tools/`. Para los
+comandos que corre Claude, el hook de inicio de sesión (`.claude/hooks/tools-path.sh`, en
+`.claude/settings.json`) pone `.venv` y `.tools/` primero en el PATH: `python` es el del estudio. En
+una terminal propia, usá `uv run python …` o sumalos vos al PATH.
+
+**Con tus propias herramientas.** Si ya tenés todo, también sirve `uv sync`, o `python -m venv .venv`
+y `pip install -e .`, y `python -m playwright install chromium`. ffmpeg tiene que traer libass: el de
+Homebrew no la trae, y `/chequeo` lo detecta (si falta, el de `.tools/bin` le gana en el PATH).
+Extras: `--extra gpu` (transcribir por GPU con NVIDIA), `full` (bajar videos de YouTube con yt-dlp),
+`images` (generar imágenes con OpenAI).
+
+### El panel a mano
+
+`python tools/setup/panel.py start` instala sus dependencias si faltan, lo compila si cambió, lo
+arranca en segundo plano en `127.0.0.1:3000` y abre el navegador; `estado` y `stop`. O, a la vieja
+usanza: `npm --prefix panel install`, `npm --prefix panel run build` y `npm --prefix panel run start`
+([`panel/LEEME.md`](panel/LEEME.md)).
+
+### Tu repositorio a mano
+
+[`tools/setup/github.py`](tools/setup/github.py): `upstream` (el estudio como upstream; una copia
+bajada como ZIP se convierte en repositorio), `login start` y `login wait` (el login de GitHub por el
+navegador con un código de un solo uso, en segundo plano), `crear <nombre>` (repositorio privado en tu
+cuenta, como origin, con las credenciales de git solo para esta carpeta) y `push`, que se niega a
+empujar al repositorio del estudio. `estado` resume todo.
+
+---
+
+## 5. Traer las actualizaciones
+
+El arranque deja el repositorio original como el remoto `upstream` (sin push: un `git push upstream`
+falla a propósito). Para traer lo nuevo:
 
 ```bash
 git status                                  # lo tuyo, commiteado antes de empezar
@@ -251,12 +339,17 @@ Antes del merge, leé el `CHANGELOG.md` de la versión nueva (`git show upstream
 - **Si cambiaste una capacidad del estudio** (con `/mejorar-capacidad`), un conflicto ahí es
   esperable: pedile a Claude «resolvé el conflicto de `<archivo>` conservando mi cambio y sumando lo
   nuevo».
-- **Después del merge**: `uv sync` (o `pip install -e .`) si cambió `pyproject.toml`;
-  `npm --prefix panel ci` y `npm --prefix panel run build` si cambió el panel; y `/chequeo`.
+- **Después del merge**: `uv sync --inexact` (o `pip install -e .`) si cambió `pyproject.toml`;
+  `npm --prefix panel ci` y `npm --prefix panel run build` si cambió el panel (o pedile a Claude «abrí
+  el panel», que lo recompila solo); y `/chequeo`. Para subir lo tuyo: `python tools/setup/github.py
+  push`.
+- **Si tu copia vino de un ZIP** y el arranque no la pudo enganchar con la historia del estudio (lo
+  dice al crear el repositorio), la primera actualización es `git merge upstream/main
+  --allow-unrelated-histories`.
 
 ---
 
-## 5. Si algo falla
+## 6. Si algo falla
 
 **Primero, `/chequeo`.** Prueba la máquina de verdad (ffmpeg y sus filtros, el encoder, Python y sus
 dependencias, Chromium, Node) y separa lo que se arregla con un comando de lo que te necesita.
@@ -265,14 +358,18 @@ dependencias, Chromium, Node) y separa lo que se arregla con un comando de lo qu
 |---|---|
 | Claude no sabe la «clave del sistema» | Abriste Claude Code fuera de la raíz: cerralo y abrilo en la carpeta del repositorio |
 | `/chequeo` avisa de una carpeta sincronizada | El repositorio está en OneDrive, iCloud, Dropbox o Google Drive: los videos pesan gigas y la sincronización traba los renders. Movelo a una carpeta común |
-| Los clips o el video salen sin subtítulos, o con otra letra | A tu ffmpeg le falta libass o no encuentra la tipografía: `/chequeo` lo prueba y dice cómo conseguir uno completo |
-| `python` no existe (Mac) | Usá `python3`, o `uv run python`. En Windows, `python3` puede ser el atajo de la Microsoft Store |
+| Los clips o el video salen sin subtítulos, o con otra letra | A tu ffmpeg le falta libass o no encuentra la tipografía: `/chequeo` lo prueba e instala uno completo en `.tools/bin` |
+| `python` no existe, o no encuentra ffmpeg después de instalar | La sesión no tiene `.venv` y `.tools/` en el PATH (el hook de inicio corre al abrir una sesión): abrí una sesión nueva de Claude. Mientras tanto, `.tools/bin/uv run python …` |
+| En Windows, `sh` no existe o Claude usa PowerShell | Falta Git for Windows (trae Git Bash): `/chequeo` lo instala en tu usuario; después, cerrá la app de Claude y volvé a abrirla. Si la app no encuentra Git Bash, `CLAUDE_CODE_GIT_BASH_PATH` en la configuración de Claude Code |
+| En Mac, una ventana de Apple pide instalar herramientas | Es git (las herramientas de desarrollo de Apple): tocá «Instalar», esperá y seguí |
+| El login de GitHub dice que el código venció | El código dura quince minutos: `python tools/setup/github.py login start` de nuevo |
+| Un `git push` a `upstream` falla | Es a propósito: tu trabajo va a tu repositorio (`github.py push`), nunca al del estudio |
 | La primera transcripción tarda mucho | Baja el modelo de transcripción (cientos de megas) una sola vez. Sin placa NVIDIA, transcribe por CPU: más lento, mismo resultado para elegir |
 | Ningún momento sirve para un clip | Ver «Qué momento sirve para un clip»: casi siempre es una grabación corta o muy general. Probá con una de diez minutos o más |
 | `armar-clips` se niega a montar | Dice qué falta: el archivo de video, la marca de agua, o el link del video completo para la miniatura (que necesita `yt-dlp`, el extra `full`) |
 | Las ediciones con tarjetas tardan o fallan al dibujar | HyperFrames usa tu Chrome o baja uno la primera vez; las tipografías del tema de partida se bajan de Google Fonts y necesitan red |
-| El panel no arranca | Necesita Node 22.13 o superior y `npm --prefix panel install` y `build` la primera vez. Si el puerto 3000 está ocupado, otro con la variable `PORT` ([`panel/LEEME.md`](panel/LEEME.md)) |
-| El panel dice que no encuentra `claude` | La elección de momentos usa tu Claude Code: tiene que estar instalado y con la sesión iniciada |
+| El panel no arranca | `python tools/setup/panel.py start` dice por qué. Necesita Node 22.13 o superior (`/chequeo` lo instala en `.tools/node`). Si el puerto 3000 está ocupado, `--port 3100` ([`panel/LEEME.md`](panel/LEEME.md)) |
+| El panel dice que no encuentra `claude` | La elección de momentos usa Claude Code en la terminal, que la app de escritorio no instala: `python tools/setup/install.py run --only claude` (el instalador oficial), y que tenga la sesión iniciada. Desde el chat, los clips se piden sin el panel |
 | YouTube: `NO_TOKENS` o `invalid_grant` | Falta autorizar, o venció la autorización (a los siete días con el cliente en modo de prueba): `/operar-auth-youtube` |
 | GoHighLevel: sale con 3, o un 401/403 | Falta una clave, o el token no tiene los permisos: `/conectar`, bloque GoHighLevel |
 | Claude pide permiso para un comando | Es un comando que `.claude/settings.json` no tiene permitido: leé qué hace antes de aceptar |

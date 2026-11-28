@@ -4,6 +4,48 @@ Este archivo registra los cambios de cada versión. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+Para quien no usa nunca una terminal: todo pasa en la app de Claude, y Claude hace los pasos
+técnicos con un sí de la persona.
+
+### Agregado
+
+- **Instalación sin contraseña** (`chequeo`, con un solo sí): `tools/setup/bootstrap.sh` deja uv, un
+  Python 3.12 propio y las dependencias; `tools/setup/install.py` agrega ffmpeg y ffprobe estáticos
+  con libass, Node.js y la GitHub CLI en `.tools/`, el Chromium de Playwright, git (la ventana de
+  Apple en Mac, winget en el usuario en Windows) y, a pedido, Claude Code en la terminal y las
+  librerías de CUDA. Versión fija y sha256 verificado en cada descarga (`tools/setup/downloads.json`).
+- **El PATH del estudio**: un hook de inicio de sesión pone `.venv` y `.tools/` primero en los
+  comandos que corre Claude; `studio_config.py` y el panel buscan primero en `.tools/`.
+- **El arranque aprende de los archivos de la persona**: le abre `brand/sources/` en el Finder o el
+  Explorador, lee lo que suelta y los links que pega, escribe borradores, muestra un resumen corto y
+  pregunta solo lo que falta. Nada entra a `brand/` sin su sí. La entrevista queda para cuando no hay
+  archivos.
+- **Su propio repositorio** (`tools/setup/github.py`): el repositorio del estudio pasa a `upstream` sin
+  push; una copia bajada como ZIP se convierte en repositorio; el login de GitHub por el navegador con
+  un código de un solo uso, en segundo plano; el repositorio privado de la persona como `origin`; y un
+  `push` que se niega a empujar al estudio.
+- `tools/setup/opener.py` abre carpetas, archivos y links con la app del sistema;
+  `tools/setup/panel.py` levanta el panel en segundo plano y abre el navegador.
+- `docs/bienvenida.md`, el mensaje para quien recibe el estudio, y `docs/para-quien-comparte.md`, el
+  riesgo del permiso de escritura de un colaborador y cómo cerrarlo.
+
+### Cambiado
+
+- El README no tiene comandos: los de instalación a mano pasaron a `GUIA.md`, sección 4.
+- `/chequeo` da como arreglo el instalador, no comandos de Homebrew o winget, y en Mac revisa git sin
+  abrir la ventana de Apple.
+- `pyproject.toml` fija en `[tool.uv]` que el extra `gpu` resuelva versiones con ruedas de Windows.
+
+### Sin probar
+
+- macOS: el instalador entero (uv, el ffmpeg de Martin Riedl, Node, la ventana de las herramientas de
+  Apple), el hook de inicio en zsh y el login de GitHub con la persona.
+- Windows sin Git for Windows (la app con PowerShell) y la instalación de Git for Windows con winget.
+- Crear un repositorio real en GitHub y el primer push (probado con un `gh` falso y repositorios
+  locales).
+
 ## [0.1.0] - 2026-11-27
 
 La primera versión. Probada en Windows con una placa NVIDIA; ver «Sin probar» antes de usarla en una

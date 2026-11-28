@@ -14,8 +14,9 @@ llegó al contexto o el sistema está operando sin sus reglas.
   marca de agua; las tipografías propias en `fonts/`, el logo y los íconos en `assets/`), los llamados de cierre de los clips (`llamados.json`), las reglas que fijó (`reglas.md`),
   el glosario de la transcripción (`glosario.json`) y su perfil, su avatar, su voz, sus temas y sus
   canales (`perfil.md`, `avatar.md`, `voz.md`, `temas.md`, `canales.md`), que escribe el arranque.
-  Los casos de sus clientes, sin nombres, van en `casos.md`. Es la fuente de verdad sobre la
-  persona: no se duplica en otro lado.
+  Los casos de sus clientes, sin nombres, van en `casos.md`. En `sources/` deja la persona lo que ya
+  tenía escrito (su bio, su oferta, posts, transcripciones, su manual de marca), de lo que el arranque
+  saca los borradores. Es la fuente de verdad sobre la persona: no se duplica en otro lado.
 - `method/` — el método genérico de producción: cómo se produce un video de YouTube
   (`producir-video-youtube.md`), un reel (`producir-reels.md`) y el email de un video
   (`compartir-video-por-email.md`, con la doctrina de `email.md`). Las capacidades citan sus pasos por
@@ -28,11 +29,16 @@ llegó al contexto o el sistema está operando sin sus reglas.
   con `claude --agent generar-yt-video "<pieza>"`).
 - `tools/` — los motores en Python y Node que usan las capacidades. `tools/studio_config.py` es el
   único lugar donde se encuentra la raíz y se leen `config.json`, `.env` y `brand/brand.json`.
-  `tools/setup/` tiene lo del arranque: el chequeo del entorno, la revisión de la marca y el estado
-  de las conexiones. `tools/theme/` convierte `brand.json` en el tema de las piezas en HTML
+  `tools/setup/` tiene lo del arranque: el chequeo del entorno (`check.py`), la instalación sin
+  contraseña de lo que falta (`bootstrap.sh` e `install.py`, con las versiones y los sha256 en
+  `downloads.json`), el repositorio propio y el remoto `upstream` (`github.py`), abrir carpetas,
+  archivos y links con la app del sistema (`opener.py`), levantar el panel (`panel.py`), la revisión
+  de la marca y el estado de las conexiones. `tools/theme/` convierte `brand.json` en el tema de las piezas en HTML
   (variables CSS y tipografías). `tools/content/` lleva las piezas, el inventario y el registro de
   uso de los clips (`feedback.py`); `tools/utm/`, los links con UTM; `tools/youtube-channel-admin/`,
   el canal propio por OAuth; `tools/ghl/`, el Social Planner de GoHighLevel (opcional).
+- `.tools/` — los programas que instaló `tools/setup/install.py` (ffmpeg, Node, uv, gh). No viaja con
+  el repositorio.
 - `workspace/` — donde aterriza lo que se produce. No viaja con el repositorio. Las piezas de la
   semana (`piezas.json`), el inventario (`inventario.json`) y la forma de cada archivo están en
   `docs/workspace.md`.
@@ -41,7 +47,9 @@ llegó al contexto o el sistema está operando sin sus reglas.
   qué hace cada pantalla: `panel/LEEME.md`.
 - `GUIA.md` — cómo está armado el estudio, el recorrido de punta a punta, dónde se cambia cada cosa,
   cómo se traen las actualizaciones y qué hacer si algo falla. Es lo que se lee antes de modificarlo.
-- `docs/` — notas técnicas para quien modifique el sistema.
+- `docs/` — notas técnicas para quien modifique el sistema, el mensaje de bienvenida para alguien que
+  recibe el estudio (`bienvenida.md`) y lo que conviene saber antes de compartirlo
+  (`para-quien-comparte.md`).
 - `config.json` — las carpetas de esta máquina, el idioma, la zona horaria, los UTM, la vara de los
   outliers, el largo de los reels y a cuántos días se lee cada pieza. Sin secretos.
 - `.env` — las claves. Se crea copiando `.env.example`.
@@ -52,23 +60,44 @@ llegó al contexto o el sistema está operando sin sus reglas.
 proyecto y no se heredan: arrancando en una subcarpeta quedan afuera, y las reglas con ruta
 relativa (`python tools/**`) dejan de coincidir.
 
-**El panel también corre desde la raíz.** Se arranca con `npm --prefix panel run start` (después de
-`npm --prefix panel install` y `npm --prefix panel run build` la primera vez), y lanza los motores con
-la raíz como carpeta de trabajo: un clip sale igual desde el panel que desde Claude Code, con el mismo
-`config.json`, el mismo `.env` y el mismo `brand/`.
+**Quien usa el estudio puede no abrir nunca una terminal.** Trabaja en la app de Claude, en la
+pestaña Code. Por eso:
 
-Los comandos de las capacidades se escriben con `python`. Con un entorno de `uv`, el mismo comando
-va con `uv run python …`; con un `venv`, se activa antes de abrir Claude Code.
+- **Los comandos los corrés vos**, después de un sí en palabras simples. Nunca le pidas que corra
+  algo, que tipee una ruta o que edite un archivo de configuración.
+- **Las carpetas y los archivos se los abrís vos**: `python tools/setup/opener.py <ruta o link>` (con
+  `--create` crea la carpeta). Para que suelte un video o un documento, abrile la carpeta donde va.
+- **El panel lo levantás vos** cuando hace falta: `python tools/setup/panel.py start` lo instala y lo
+  compila la primera vez, lo arranca en segundo plano y abre el navegador.
+- **Lo que solo puede hacer ella** (tocar «Instalar» en una ventana de Apple, cerrar y abrir la app,
+  pegar un código en el navegador) se explica en una línea, y se espera.
+
+**El panel corre los motores desde la raíz**, con la raíz como carpeta de trabajo: un clip sale igual
+desde el panel que desde Claude Code, con el mismo `config.json`, el mismo `.env` y el mismo `brand/`.
+
+**El Python y los programas del estudio van primero.** Al abrir una sesión, el hook de
+`.claude/settings.json` (`.claude/hooks/tools-path.sh`) pone `.venv` y `.tools/` al principio del PATH
+de los comandos que corrés: `python` es el del estudio y `ffmpeg`, `node` y `uv` son los que instaló.
+Los comandos de las capacidades se escriben con `python`; si `python` no aparece, `/chequeo` dice por
+qué (con `uv`, el mismo comando va con `uv run python …`).
 
 ## La primera vez
 
 El estudio se pone en marcha en este orden, y cada paso se puede cortar y retomar:
 
-1. **`/chequeo`** — prueba que la máquina tenga lo necesario y avisa de los riesgos del entorno.
-2. **`/arranque`** — la entrevista de marca, de a una pregunta: escribe `brand/` y termina con los
-   clips de un video de la persona. Retoma desde `workspace/arranque.md`.
-3. **`/conectar`** — opcional: YouTube, GoHighLevel y OpenAI, un bloque por vez, cada uno con su
-   prueba real.
+La persona escribe «empecemos» y `/arranque` la lleva:
+
+1. **La máquina** (`chequeo`): prueba lo necesario y, con un solo sí, instala lo que falta sin
+   contraseña (uv, Python, ffmpeg, Node, Chromium, git).
+2. **Su copia**: el repositorio del estudio pasa a ser `upstream`, sin push (`github.py upstream`).
+3. **Su marca**: le abre `brand/sources/` para que suelte lo que ya tiene, o lee los links que pega;
+   escribe borradores, le muestra un resumen corto, pregunta solo lo que falta y escribe en `brand/`
+   con su sí. Sin archivos, una entrevista corta.
+4. **Sus primeros clips**, de un video suyo.
+5. **El cierre**: un commit con su marca y, si quiere, su repositorio privado en GitHub.
+
+Retoma desde `workspace/arranque.md`. **`/conectar`** es aparte y opcional: YouTube, GoHighLevel y
+OpenAI, un bloque por vez, cada uno con su prueba real.
 
 Las capacidades de clips y edición andan antes del arranque y sin ninguna conexión: con `brand/`
 sin completar usan el tema de partida.
@@ -77,8 +106,11 @@ sin completar usan el tema de partida.
 
 | Te piden | Capacidad |
 |---|---|
-| Revisar si la máquina está lista, o entender por qué algo no corre | `chequeo` |
-| Configurar el estudio con su marca, la primera vez o para rehacer un área | `arranque` |
+| Revisar si la máquina está lista, entender por qué algo no corre, o instalar lo que falta | `chequeo` (instala con `sh tools/setup/bootstrap.sh`, con un sí) |
+| Configurar el estudio con su marca, la primera vez o para rehacer un área; «empecemos» | `arranque` |
+| Darle al estudio sus documentos, su web o su canal para que la conozca | `arranque`, fase 2 (`brand/sources/`) |
+| Guardar su marca o su trabajo, o subirlo a su GitHub | un commit y `python tools/setup/github.py push`; la primera vez, `arranque`, «Tu repositorio» |
+| Abrir una carpeta, un archivo o un link | `python tools/setup/opener.py <ruta o link>` |
 | Conectar YouTube, GoHighLevel u OpenAI | `conectar` |
 | Buscar outliers o la fuente de la semana de YouTube, o guardar links de Radar | el agent `investigar-yt-tema` |
 | Planificar la semana de YouTube: qué se graba | `planificar-semana-youtube` |
@@ -93,7 +125,7 @@ sin completar usan el tema de partida.
 | La transcripción de un video propio no público | `obtener-transcript-canal-youtube` |
 | Volver a autorizar el canal de YouTube | `operar-auth-youtube` |
 | Sacar clips de un video largo | `sacar-clips` elige los momentos → `armar-clips` los monta |
-| Revisar los clips en una pantalla, aprobarlos o descartarlos | el panel (`panel/LEEME.md`), pantalla Clips |
+| Revisar los clips en una pantalla, aprobarlos o descartarlos; «abrí el panel» | el panel: `python tools/setup/panel.py start` lo levanta y lo abre (`panel/LEEME.md`), pantalla Clips |
 | Programar o publicar clips aprobados en TikTok, YouTube Shorts o Instagram | el panel, pantalla Publicar, con GoHighLevel conectado (`conectar`). Instagram está sin probar con una cuenta real |
 | Ver qué hay programado en GoHighLevel | el panel, pantalla Calendario, o `python tools/ghl/ghl.py social listar --desde <AAAA-MM-DD> --hasta <AAAA-MM-DD>` |
 | El guion de un reel, o los reels de la semana | `generar-ig-reel` |
@@ -151,6 +183,10 @@ qué se guarda.
 **Nada se publica solo.** Las capacidades redactan, editan y dejan archivos; qué sale y cuándo lo
 decide una persona.
 
+**Su trabajo va a su repositorio.** Nunca empujes a `upstream`, el repositorio del estudio: de ahí
+solo se traen actualizaciones. Para subir lo de la persona, `python tools/setup/github.py push`, que
+se niega si `origin` es el del estudio.
+
 ## Secretos
 
 - Las claves viven solo en `.env`, que no se versiona. `.env.example` dice cuáles hay.
@@ -202,7 +238,12 @@ vez de adivinar. Nunca reportes el estado del entorno leyéndolo de un documento
 
 Este sistema opera únicamente dentro de su propia carpeta. No toca la configuración global de
 Claude Code —el `CLAUDE.md`, el `settings.json`, las skills y los agents de `~/.claude/`— porque
-es de la persona y la comparten todos sus proyectos.
+es de la persona y la comparten todos sus proyectos. Tampoco la configuración global de git: las
+credenciales de GitHub se configuran solo en este repositorio.
+
+Lo que instala va a `.tools/` y `.venv/`, salvo lo que cada instalador oficial deja en las carpetas
+del usuario: el Python de uv, el Chromium de Playwright, Git for Windows y Claude Code en la terminal.
+Nada pide contraseña ni permisos de administrador; lo que los pida, lo decide y lo hace la persona.
 
 ## Créditos
 
