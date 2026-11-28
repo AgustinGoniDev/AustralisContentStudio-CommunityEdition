@@ -59,15 +59,13 @@ COMMAND, PERSON = 'comando', 'persona'
 
 SYSTEM = 'macos' if sys.platform == 'darwin' else 'windows' if os.name == 'nt' else 'linux'
 
-INSTALL = {
-    'ffmpeg': {'macos': 'brew install ffmpeg', 'windows': 'winget install Gyan.FFmpeg',
-               'linux': 'sudo apt install ffmpeg'},
-    'git': {'macos': 'xcode-select --install', 'windows': 'winget install Git.Git', 'linux': 'sudo apt install git'},
-    'node': {'macos': 'brew install node', 'windows': 'winget install OpenJS.NodeJS.LTS',
-             'linux': 'el instalador de https://nodejs.org (22 o superior)'},
-    'uv': {'macos': 'brew install uv', 'windows': 'winget install astral-sh.uv',
-           'linux': 'curl -LsSf https://astral.sh/uv/install.sh | sh'},
-}
+# Todo se instala sin contraseña con tools/setup/install.py (binarios con versión fija y sha256 en
+# .tools/), o con bootstrap.sh cuando todavía no hay uv ni Python. Ver tools/setup/downloads.json.
+BOOTSTRAP = 'sh tools/setup/bootstrap.sh'
+
+
+def install_fix(component: str) -> str:
+    return f'python tools/setup/install.py run --only {component}'
 
 DEPENDENCIES = [
     # (módulo, paquete, para qué)
@@ -119,6 +117,13 @@ def _find_root() -> Path:
 ROOT = _find_root()
 WORKSPACE = ROOT / 'workspace'
 sys.path.insert(0, str(TOOLS))
+LOCAL_BIN = ROOT / '.tools' / 'bin'
+INHERITED_PATH = os.environ.get('PATH', '')
+try:
+    import studio_config as _studio_config  # noqa: E402,F401  pone .tools/ al principio del PATH del proceso
+except Exception:  # noqa: BLE001  una configuración rota la informa check_configuration
+    _studio_config = None
+GIT_OK = False
 
 
 # ------------------------------------------------------------------------ informe
@@ -177,15 +182,14 @@ def _uv_available() -> bool:
 
 def _deps_fix() -> str:
     if _uv_available():
-        return 'uv sync'
+        return 'uv sync --inexact'
     if sys.prefix != getattr(sys, 'base_prefix', sys.prefix):
         return 'python -m pip install -e .'
-    return f'{INSTALL["uv"][SYSTEM]}  y después  uv sync'
+    return BOOTSTRAP
 
 
-def _python_prefix() -> str:
-    """Cómo se antepone el Python a un comando de las herramientas en esta máquina."""
-    return 'uv run ' if _uv_available() else ''
+def _is_local(path: str | None) -> bool:
+    return bool(path) and Path(str(path)).resolve().parent == LOCAL_BIN.resolve()
 
 
 # ---------------------------------------------------------------------- requerido
@@ -196,7 +200,7 @@ def check_python(report: Report) -> bool:
     if sys.version_info[:2] < MIN_PYTHON:
         report.add(group, 'Python', BLOCK,
                    f'Python {version} ({sys.executable}): hace falta {MIN_PYTHON[0]}.{MIN_PYTHON[1]} o superior.',
-                   f'{INSTALL["uv"][SYSTEM]}  y después  uv python install 3.12 && uv sync', COMMAND)
+                   BOOTSTRAP, COMMAND)
         return False
     report.add(group, 'Python', OK, f'Python {version} ({sys.executable})')
 
@@ -207,8 +211,8 @@ def check_python(report: Report) -> bool:
         report.add(group, 'Entorno de Python', INFO,
                    f'Hay un entorno en .venv, pero este chequeo corre con otro Python ({sys.executable}). '
                    'Las capacidades usan el mismo Python que este comando: si abajo faltan dependencias, es por eso.',
-                   'uv run python tools/setup/check.py  (o cerrá Claude Code, activá .venv y volvé a abrirlo '
-                   'desde esa terminal)', COMMAND if _uv_available() else PERSON)
+                   'uv run python tools/setup/check.py  (en una sesión nueva de Claude, el estudio pone .venv '
+                   'primero en el PATH)', COMMAND if _uv_available() else PERSON)
     return True
 
 
@@ -258,24 +262,20 @@ def check_ffmpeg(report: Report) -> bool:
     missing = [name for name in ('ffmpeg', 'ffprobe') if shutil.which(name) is None]
     if missing:
         report.add(group, 'ffmpeg', BLOCK,
-                   f'No está {" ni ".join(missing)} en el PATH: sin ffmpeg no se corta ni se renderiza nada. '
-                   'Si ya lo instalaste, abrí una terminal nueva y Claude Code desde ahí: un proceso viejo '
-                   'conserva el PATH de antes.', INSTALL['ffmpeg'][SYSTEM], COMMAND)
+                   f'No está {" ni ".join(missing)}: sin ffmpeg no se corta ni se renderiza nada. Se instala sin '
+                   'contraseña en .tools/bin, con libass.', install_fix('ffmpeg'), COMMAND)
         return False
     code, out, err = run(['ffmpeg', '-hide_banner', '-version'], timeout=20)
     first = (out or err).splitlines()[0] if (out or err) else ''
     match = re.search(r'ffmpeg version (\S+)', first)
-    report.add(group, 'ffmpeg', OK, f'ffmpeg {match.group(1) if match else "(versión desconocida)"} y ffprobe')
+    where = ' (.tools/bin)' if _is_local(shutil.which('ffmpeg')) else ''
+    report.add(group, 'ffmpeg', OK, f'ffmpeg {match.group(1) if match else "(versión desconocida)"} y ffprobe{where}')
     return True
 
 
 def _full_ffmpeg_hint() -> str:
-    if SYSTEM == 'macos':
-        return ('una compilación de ffmpeg con libass y freetype. Con Homebrew: brew install ffmpeg-full, '
-                'y seguí lo que indique para ponerla en el PATH')
-    if SYSTEM == 'windows':
-        return 'la compilación completa de ffmpeg: winget install Gyan.FFmpeg'
-    return 'el paquete ffmpeg de la distribución, compilado con libass'
+    """Un ffmpeg completo (con libass) en .tools/bin, que gana en el PATH sobre el del sistema."""
+    return install_fix('ffmpeg')
 
 
 def check_filters(report: Report) -> None:
@@ -288,21 +288,22 @@ def check_filters(report: Report) -> None:
             available.add(match.group(1))
     if not available:
         report.add(group, 'Filtros de ffmpeg', BLOCK, f'No se pudo leer la lista de filtros: {_tail(err)}',
-                   _full_ffmpeg_hint(), PERSON)
+                   _full_ffmpeg_hint(), COMMAND)
         return
     now_missing = [name for name, (_, used) in FILTERS.items() if used and name not in available]
     later_missing = [name for name, (_, used) in FILTERS.items() if not used and name not in available]
     if now_missing:
         detail = '; '.join(f'{name} ({FILTERS[name][0]})' for name in now_missing)
-        report.add(group, 'Filtros de ffmpeg', BLOCK, f'A este ffmpeg le faltan: {detail}.', _full_ffmpeg_hint(),
-                   PERSON)
+        report.add(group, 'Filtros de ffmpeg', BLOCK,
+                   f'A este ffmpeg le faltan: {detail}. Se instala uno completo en .tools/bin, que le gana en el PATH.',
+                   _full_ffmpeg_hint(), COMMAND)
     else:
         report.add(group, 'Filtros de ffmpeg', OK,
                    ', '.join(name for name, (_, used) in FILTERS.items() if used and name in available))
     if later_missing:
         detail = ', '.join(later_missing)
         report.add('Recomendado', 'Filtros de ffmpeg', WARN,
-                   f'Faltan {detail}: {FILTERS[later_missing[0]][0]}.', _full_ffmpeg_hint(), PERSON)
+                   f'Faltan {detail}: {FILTERS[later_missing[0]][0]}.', _full_ffmpeg_hint(), COMMAND)
 
     _check_audio_chain(report, group)
     _check_video_chain(report, group)
@@ -340,7 +341,7 @@ def _check_audio_chain(report: Report, group: str) -> None:
         report.add(group, 'Audio por ffmpeg', OK, 'pasa-altos, RNNoise con el modelo del repositorio, loudnorm y alimiter')
     else:
         report.add(group, 'Audio por ffmpeg', BLOCK, f'La cadena de audio de la edición no corre: {_tail(err)}',
-                   _full_ffmpeg_hint(), PERSON)
+                   _full_ffmpeg_hint(), COMMAND)
 
 
 def _check_video_chain(report: Report, group: str) -> None:
@@ -353,7 +354,7 @@ def _check_video_chain(report: Report, group: str) -> None:
         report.add(group, 'Video por ffmpeg', OK, 'overlay, gblur y boxblur')
     else:
         report.add(group, 'Video por ffmpeg', BLOCK, f'La cadena de video no corre: {_tail(err)}',
-                   _full_ffmpeg_hint(), PERSON)
+                   _full_ffmpeg_hint(), COMMAND)
 
 
 ASS_TEST = """[Script Info]
@@ -400,7 +401,7 @@ def _check_subtitle_burn(report: Report, group: str) -> None:
         shutil.rmtree(folder, ignore_errors=True)
     if code != 0:
         report.add(group, 'Subtítulos quemados', BLOCK, f'libass no pudo quemar un subtítulo: {_tail(err)}',
-                   _full_ffmpeg_hint(), PERSON)
+                   _full_ffmpeg_hint(), COMMAND)
         return
     chosen = re.findall(r'fontselect: \([^)]*\) -> ([^,\n]+)', err + out)
     first_word = font_name.split()[0].lower()
@@ -423,9 +424,7 @@ def check_chromium(report: Report) -> None:
     group = 'Requerido'
     if importlib.util.find_spec('playwright') is None:
         return  # ya lo reporta check_dependencies
-    install = f'{_python_prefix()}python -m playwright install chromium'
-    if SYSTEM == 'linux':
-        install += ' --with-deps'
+    install = install_fix('chromium')
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
@@ -442,11 +441,23 @@ def check_chromium(report: Report) -> None:
 
 
 def check_git(report: Report) -> None:
+    global GIT_OK
+    if SYSTEM == 'macos' and shutil.which('git') in (None, '/usr/bin/git'):
+        # /usr/bin/git es un atajo de Apple: sin las Command Line Tools, correrlo abre su
+        # instalador. Se pregunta a xcode-select, que no abre nada.
+        code, _, _ = run(['xcode-select', '-p'], timeout=20)
+        if code != 0:
+            report.add('Requerido', 'git', BLOCK,
+                       'Faltan las herramientas de desarrollo de Apple, que traen git: hace falta para guardar tu '
+                       'marca y traer actualizaciones. El instalador abre una ventana de Apple donde tocás «Instalar».',
+                       install_fix('git'), COMMAND)
+            return
     code, out, err = run(['git', '--version'], timeout=20)
     if code != 0:
         report.add('Requerido', 'git', BLOCK, 'No está: hace falta para traer actualizaciones y guardar tu marca.',
-                   INSTALL['git'][SYSTEM], COMMAND)
+                   install_fix('git'), COMMAND)
         return
+    GIT_OK = True
     report.add('Requerido', 'git', OK, out.strip().replace('git version ', 'git '))
 
 
@@ -461,10 +472,10 @@ def check_installers(report: Report) -> None:
     code, out, _ = run([sys.executable, '-m', 'pip', '--version'], timeout=30)
     if code == 0:
         report.add(group, 'uv', INFO, f'No está; pip sirve igual ({out.split(" from ")[0].strip()}). Con uv, los '
-                                      'comandos no necesitan activar ningún entorno.', INSTALL['uv'][SYSTEM], COMMAND)
+                                      'comandos no necesitan activar ningún entorno.', BOOTSTRAP, COMMAND)
     else:
         report.add(group, 'uv o pip', WARN, 'No están ni uv ni pip: no se pueden instalar ni actualizar las '
-                                            'dependencias de Python.', INSTALL['uv'][SYSTEM], COMMAND)
+                                            'dependencias de Python.', BOOTSTRAP, COMMAND)
 
 
 def check_node(report: Report) -> None:
@@ -473,20 +484,48 @@ def check_node(report: Report) -> None:
     code, out, _ = run(['node', '--version'], timeout=20)
     if code != 0:
         report.add(group, 'Node', WARN, f'No está: sin Node {MIN_NODE} o superior quedan apagados {off}. Los clips '
-                                        'y la edición no lo necesitan.', INSTALL['node'][SYSTEM], COMMAND)
+                                        'y la edición no lo necesitan.', install_fix('node'), COMMAND)
         return
     version = out.strip()
     match = re.match(r'v?(\d+)\.(\d+)', version)
     if match and int(match.group(1)) < MIN_NODE:
         report.add(group, 'Node', WARN, f'Node {version}: hace falta {MIN_NODE} o superior para {off}.',
-                   INSTALL['node'][SYSTEM], COMMAND)
+                   install_fix('node'), COMMAND)
     elif match and int(match.group(1)) == MIN_NODE and int(match.group(2)) < 13:
         # El panel guarda sus datos con node:sqlite, que viene sin bandera desde Node 22.13.
         report.add(group, 'Node', WARN, f'Node {version}: el panel necesita 22.13 o superior (la base SQLite que trae '
-                                        'Node). La conexión con YouTube anda igual.', INSTALL['node'][SYSTEM], COMMAND)
+                                        'Node). La conexión con YouTube anda igual.', install_fix('node'), COMMAND)
     else:
         report.add(group, 'Node', OK, f'Node {version}')
     check_hyperframes_browser(report)
+
+
+def check_claude_cli(report: Report) -> None:
+    """El comando claude, que usa el panel para elegir los momentos de los clips (lib/claude.ts)."""
+    found = shutil.which('claude') or next(
+        (str(p) for p in (Path.home() / '.local' / 'bin' / ('claude.exe' if SYSTEM == 'windows' else 'claude'),)
+         if p.is_file()), None)
+    if found:
+        report.add('Recomendado', 'Claude Code en la terminal', OK, found)
+    else:
+        report.add('Recomendado', 'Claude Code en la terminal', INFO,
+                   'No está el comando claude: el botón «Hacer los clips» del panel lo usa para elegir los momentos. '
+                   'En la app de Claude, los clips se piden en el chat y no lo necesitan.', install_fix('claude'),
+                   COMMAND)
+
+
+def check_local_tools(report: Report) -> None:
+    """Si los programas de .tools/ están en el PATH de la sesión (el hook de inicio de .claude/settings.json)."""
+    if not LOCAL_BIN.is_dir():
+        return
+    inherited = {os.path.normcase(os.path.normpath(p)) for p in INHERITED_PATH.split(os.pathsep) if p}
+    if os.path.normcase(os.path.normpath(str(LOCAL_BIN))) in inherited:
+        report.add('Riesgos del entorno', 'Herramientas locales', OK, '.tools/ está en el PATH de esta sesión')
+    else:
+        report.add('Riesgos del entorno', 'Herramientas locales', INFO,
+                   'Los programas instalados en .tools/ no están en el PATH de esta sesión. Los motores los encuentran '
+                   'igual; para un comando suelto, llamalos por su ruta (.tools/bin/ffmpeg) o abrí una sesión nueva '
+                   'de Claude, que los suma al empezar.')
 
 
 def check_hyperframes_browser(report: Report) -> None:
@@ -556,7 +595,7 @@ def check_gpu(report: Report) -> None:
         report.add(group, 'Transcripción', OK, f'{gpu.split(",")[0].strip()}: la transcripción corre por CUDA '
                                                '(large-v3-turbo).')
     else:
-        extra = 'uv sync --extra gpu' if _uv_available() else 'python -m pip install -e ".[gpu]"'
+        extra = install_fix('gpu') if _uv_available() else 'python -m pip install -e ".[gpu]"'
         report.add(group, 'Transcripción', WARN,
                    f'Hay una placa NVIDIA ({gpu.split(",")[0].strip()}) pero la transcripción no la puede usar: '
                    'faltan las librerías de CUDA. Corre por CPU, más lenta y con un modelo menor.', extra, COMMAND)
@@ -599,40 +638,30 @@ def check_working_directory(report: Report) -> None:
 
 def check_remotes(report: Report) -> None:
     group = 'Riesgos del entorno'
-    code, out, _ = run(['git', 'remote', '-v'], timeout=20, cwd=ROOT)
-    if code is None:
+    if not GIT_OK:
         return
-    if code != 0:
-        report.add(group, 'Remotos de git', INFO, 'La carpeta no es un repositorio de git.')
+    try:
+        github = _load('github_setup', HERE / 'github.py')
+    except Exception as error:  # noqa: BLE001
+        report.add(group, 'Remotos de git', INFO, f'No se pudo revisar: {error}')
         return
-    remotes: dict[str, str] = {}
-    for line in out.splitlines():
-        parts = line.split()
-        if len(parts) >= 2:
-            remotes.setdefault(parts[0], parts[1])
-    if not remotes:
+    if not github.is_repo(ROOT):
+        report.add(group, 'Remotos de git', INFO,
+                   'La carpeta no es un repositorio de git (se bajó como ZIP): tu marca no guarda versiones.',
+                   'python tools/setup/github.py upstream', COMMAND)
+        return
+    found = github.remotes(ROOT)
+    if not found:
         report.add(group, 'Remotos de git', OK, 'sin remotos: un push no va a ningún lado')
         return
-    product = _product_name()
-    flagged = [name for name, url in remotes.items()
-               if name == 'origin' and product and product in re.sub(r'[^a-z0-9]', '', url.lower())]
-    listing = ', '.join(f'{name} → {url}' for name, url in remotes.items())
-    if flagged:
+    listing = ', '.join(f'{name} → {url}' for name, url in found.items())
+    if github.origin_kind(ROOT) == 'template':
         report.add(group, 'Remotos de git', WARN,
-                   f'{listing}. «origin» parece el repositorio del que se clonó el estudio: un push mandaría tu '
-                   'marca y tu trabajo a un repositorio ajeno. Si esa copia es tuya, ignorá este aviso.',
-                   'git remote rename origin upstream', COMMAND)
+                   f'{listing}. «origin» es el repositorio del que se copió el estudio: un push mandaría tu marca y '
+                   'tu trabajo ahí. El arreglo lo renombra a «upstream» (de ahí se traen las actualizaciones) y le '
+                   'apaga el push.', 'python tools/setup/github.py upstream', COMMAND)
     else:
         report.add(group, 'Remotos de git', OK, listing)
-
-
-def _product_name() -> str | None:
-    try:
-        text = (ROOT / 'pyproject.toml').read_text(encoding='utf-8')
-    except OSError:
-        return None
-    match = re.search(r'^name\s*=\s*"([^"]+)"', text, re.M)
-    return re.sub(r'[^a-z0-9]', '', match.group(1).lower()) if match else None
 
 
 def check_personal_overrides(report: Report) -> None:
@@ -797,10 +826,12 @@ def main(argv: list[str] | None = None) -> int:
     check_git(report)
     check_installers(report)
     check_node(report)
+    check_claude_cli(report)
     if shutil.which('ffmpeg'):
         check_encoder(report)
     check_gpu(report)
     check_working_directory(report)
+    check_local_tools(report)
     check_remotes(report)
     check_personal_overrides(report)
     check_synced(report)

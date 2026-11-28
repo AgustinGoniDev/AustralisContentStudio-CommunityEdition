@@ -4,6 +4,8 @@ import { spawn, type ChildProcess, type SpawnOptions } from "node:child_process"
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 
+import { repoRoot } from "./raiz";
+
 /**
  * Launching and ending the processes the panel runs: Python, ffprobe, the
  * Claude CLI. One place for the two things that differ between systems.
@@ -19,6 +21,10 @@ import path from "node:path";
  *     process groups to signal: the child itself is ended -- it is the Python
  *     process, never a shell in between -- and a program it started finishes
  *     the step it was on.
+ *   - **The studio's own tools first.** `tools/setup/install.py` leaves ffmpeg,
+ *     Node, uv and gh in `.tools/` when the machine does not have them; those
+ *     folders go first on the PATH used to find a program and on the PATH its
+ *     children inherit, the same order `tools/studio_config.py` uses.
  */
 
 export const ES_WINDOWS = process.platform === "win32";
@@ -31,6 +37,35 @@ export function citar(argumento: string): string {
 
 const cacheEjecutables = new Map<string, string | null>();
 
+/** The `.tools/` folders that exist, in the order they go on the PATH. */
+export function carpetasLocales(): string[] {
+  const raiz = repoRoot();
+  const carpetas = [
+    path.join(raiz, ".tools", "bin"),
+    ES_WINDOWS ? path.join(raiz, ".tools", "node") : path.join(raiz, ".tools", "node", "bin"),
+  ];
+  return carpetas.filter((carpeta) => existsSync(carpeta));
+}
+
+/** The name the PATH variable has in `env`: `Path` on most Windows machines. */
+function clavePath(env: NodeJS.ProcessEnv): string {
+  return Object.keys(env).find((nombre) => nombre.toUpperCase() === "PATH") ?? "PATH";
+}
+
+/**
+ * A copy of `env` with the `.tools/` folders first on its PATH. On Windows the
+ * variable is usually spelled `Path`: the existing spelling is kept, so the
+ * child does not receive two of them.
+ */
+export function conHerramientasLocales(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const locales = carpetasLocales();
+  if (locales.length === 0) return env;
+  const clave = clavePath(env);
+  const actuales = (env[clave] ?? "").split(path.delimiter).filter(Boolean);
+  const nuevas = locales.filter((carpeta) => !actuales.includes(carpeta));
+  return { ...env, [clave]: [...nuevas, ...actuales].join(path.delimiter) };
+}
+
 /**
  * The full path of a program found on the PATH, or null. On Windows it tries
  * the extensions of PATHEXT (.exe first), the way a shell would.
@@ -38,7 +73,8 @@ const cacheEjecutables = new Map<string, string | null>();
 export function buscarEnPath(nombre: string): string | null {
   const cache = cacheEjecutables.get(nombre);
   if (cache !== undefined) return cache;
-  const carpetas = (process.env["PATH"] ?? "").split(path.delimiter).filter(Boolean);
+  const entorno = conHerramientasLocales(process.env);
+  const carpetas = (entorno[clavePath(entorno)] ?? "").split(path.delimiter).filter(Boolean);
   const extensiones = ES_WINDOWS
     ? (process.env["PATHEXT"] ?? ".EXE;.CMD;.BAT").split(";").map((e) => e.toLowerCase())
     : [""];
@@ -70,6 +106,7 @@ export function lanzar(comando: string, argumentos: string[], opciones: SpawnOpt
   const shell = necesitaShell(ruta);
   return spawn(shell ? citar(ruta) : ruta, shell ? argumentos.map(citar) : argumentos, {
     ...opciones,
+    env: conHerramientasLocales(opciones.env ?? process.env),
     shell,
     windowsHide: true,
     // A process group of its own, so `terminar` can end the whole tree.

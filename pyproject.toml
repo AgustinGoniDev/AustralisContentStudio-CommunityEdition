@@ -54,3 +54,11 @@ packages = []
 
 [tool.pytest.ini_options]
 testpaths = ["tools"]
+
+[tool.uv]
+# El extra gpu: no todas las versiones de las librerías de CUDA publican ruedas para Windows. Sin
+# esto, uv elige la última, que solo trae ruedas de Linux, y `uv sync --extra gpu` falla en Windows.
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]

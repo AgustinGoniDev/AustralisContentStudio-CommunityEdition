@@ -26,6 +26,17 @@
       "Bash(.venv/Scripts/python tools/** *)",
       "Bash(uv sync*)",
       "Bash(uv run playwright install chromium*)",
+      "Bash(sh tools/setup/bootstrap.sh*)",
+      "Bash(uv python install*)",
+      "Bash(xcode-select -p)",
+      "Bash(xcode-select --install)",
+      "Bash(winget install --id Git.Git -e --source winget --scope user*)",
+      "PowerShell(winget install --id Git.Git -e --source winget --scope user*)",
+      "PowerShell(python tools/setup/*)",
+      "PowerShell(py tools/setup/*)",
+      "PowerShell(git --version)",
+      "Bash(gh --version)",
+      "Bash(gh auth status*)",
       "Bash(python -m playwright install chromium*)",
       "Bash(python3 -m playwright install chromium*)",
       "Bash(python .claude/skills/**)",
@@ -106,6 +117,18 @@
       "Write(~/.claude/agents/**)",
       "Edit(~/.claude/commands/**)",
       "Write(~/.claude/commands/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/tools-path.sh\""
+          }
+        ]
+      }
     ]
   }
 }

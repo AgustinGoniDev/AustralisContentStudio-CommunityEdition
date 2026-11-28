@@ -15,6 +15,10 @@ máquina.
 - `brand/brand.json` guarda la marca: nombre, colores, fuentes, logo, isotipo
   y marca de agua. Lo que falte en el archivo se completa con el tema de
   partida (BRAND_DEFAULTS), así una marca a medio cargar no rompe un render.
+- `.tools/` guarda los programas que instaló `tools/setup/install.py` sin
+  contraseña (ffmpeg, Node, uv, gh). Al importar este módulo, sus carpetas
+  pasan al principio del PATH del proceso: los motores los encuentran antes que
+  los del sistema.
 
 Las carpetas conservan el nombre de variable que usan los motores (OBS_DIR,
 EDITADOS_DIR, MUSICA_DIR...): cada una sale de una clave de `folders` en
@@ -58,10 +62,46 @@ BRAND_FILE = BRAND_DIR / 'brand.json'
 CALLOUTS_FILE = BRAND_DIR / 'llamados.json'
 GLOSSARY_FILE = BRAND_DIR / 'glosario.json'
 RULES_FILE = BRAND_DIR / 'reglas.md'
+LOCAL_TOOLS = ROOT / '.tools'
 
 
 class ConfigError(RuntimeError):
     """Un valor de configuración falta, no se puede leer o apunta a algo que no existe."""
+
+
+# ------------------------------------------------------------- herramientas locales
+
+def local_tool_dirs() -> list[Path]:
+    """Las carpetas de .tools/ donde tools/setup/install.py deja ffmpeg, Node, uv y gh.
+
+    Es la instalación sin contraseña: binarios con versión fija dentro del
+    repositorio, ignorados por git. Van antes que los del sistema en el PATH,
+    así un ffmpeg del sistema sin libass no le gana al que se instaló.
+    """
+    node = LOCAL_TOOLS / 'node'
+    return [LOCAL_TOOLS / 'bin', node if os.name == 'nt' else node / 'bin']
+
+
+def use_local_tools() -> list[str]:
+    """Pone las carpetas de .tools/ que existen al principio del PATH de este proceso.
+
+    Lo que este proceso lance después (ffmpeg, ffprobe, node, gh) las encuentra
+    primero. Devuelve las que sumó. Se llama al importar este módulo.
+    """
+    current = os.environ.get('PATH', '')
+    parts = current.split(os.pathsep) if current else []
+    known = {os.path.normcase(os.path.normpath(p)) for p in parts if p}
+    added = []
+    for folder in reversed(local_tool_dirs()):
+        if folder.is_dir() and os.path.normcase(os.path.normpath(str(folder))) not in known:
+            parts.insert(0, str(folder))
+            added.insert(0, str(folder))
+    if added:
+        os.environ['PATH'] = os.pathsep.join(parts)
+    return added
+
+
+use_local_tools()
 
 
 # --------------------------------------------------------------------- config.json
@@ -643,6 +683,8 @@ if __name__ == '__main__':
             print(f'folders.{key} ({variable}): sin configurar')
     print(f'marca: {BRAND_FILE if BRAND_FILE.exists() else "sin brand.json (tema de partida)"}; tema: {brand().get("theme")}')
     print(f'.env: {"está" if ENV_FILE.exists() else "no está"} (las claves no se muestran)')
+    local = [str(p) for p in local_tool_dirs() if p.is_dir()]
+    print(f'herramientas locales: {", ".join(local) if local else "ninguna (.tools/ no existe)"}')
     print(f'ffmpeg: {shutil.which("ffmpeg") or "no está en el PATH"}')
     print(f'encoder por GPU a probar en esta plataforma ({sys.platform}): {", ".join(encoder_candidates())}')
     try:

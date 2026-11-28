@@ -1,0 +1,159 @@
+{
+  "_about": "Lo que tools/setup/install.py baja a .tools/ cuando falta, con la versión fija y el sha256 que publica cada fuente. Para actualizar una versión: cambiar la url y el sha256 juntos, sacando el sha256 de la fuente (nunca calcularlo sobre lo que se bajó), y correr tools/setup/test_install.py. uv también está fijo en tools/setup/bootstrap.sh, que corre antes de que haya Python: test_install.py verifica que coincidan.",
+  "uv": {
+    "version": "0.13.10",
+    "source": "https://github.com/astral-sh/uv/releases (Astral, la empresa que lo hace)",
+    "platforms": {
+      "macos-arm64": [
+        {"url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-apple-darwin.tar.gz",
+         "sha256": "e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d",
+         "files": {"uv": "bin/uv", "uvx": "bin/uvx"}}
+      ],
+      "macos-x64": [
+        {"url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-apple-darwin.tar.gz",
+         "sha256": "153e03197588204c04fc4c81cc4bafbfa4280222a385e4ee36a87aeec0ae63b4",
+         "files": {"uv": "bin/uv", "uvx": "bin/uvx"}}
+      ],
+      "windows-x64": [
+        {"url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip",
+         "sha256": "297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683",
+         "files": {"uv.exe": "bin/uv.exe", "uvx.exe": "bin/uvx.exe"}}
+      ],
+      "windows-arm64": [
+        {"url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-pc-windows-msvc.zip",
+         "sha256": "f223bcd3fa010174ffeeb885cc1d5334bb81388640c65baa5b8b42b47017337e",
+         "files": {"uv.exe": "bin/uv.exe", "uvx.exe": "bin/uvx.exe"}}
+      ],
+      "linux-x64": [
+        {"url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-gnu.tar.gz",
+         "sha256": "bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c",
+         "files": {"uv": "bin/uv", "uvx": "bin/uvx"}}
+      ],
+      "linux-arm64": [
+        {"url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-gnu.tar.gz",
+         "sha256": "14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2",
+         "files": {"uv": "bin/uv", "uvx": "bin/uvx"}}
+      ]
+    }
+  },
+  "ffmpeg": {
+    "version": "9.1",
+    "source": "macOS y Linux: compilaciones de Martin Riedl (https://ffmpeg.martin-riedl.de), firmadas en macOS, con libass, freetype, fribidi y harfbuzz. Windows: compilación «essentials» de gyan.dev, la que enlaza ffmpeg.org, con libass. ffmpeg.org solo enlaza una compilación de macOS para Intel, y el ffmpeg de Homebrew no trae libass.",
+    "platforms": {
+      "macos-arm64": [
+        {"url": "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip",
+         "sha256": "1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1",
+         "files": {"ffmpeg": "bin/ffmpeg"}},
+        {"url": "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffprobe.zip",
+         "sha256": "6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd",
+         "files": {"ffprobe": "bin/ffprobe"}}
+      ],
+      "macos-x64": [
+        {"url": "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffmpeg.zip",
+         "sha256": "35b3d82cccc2c1d644d49d15f5e57eb913a08ef68f798042c90eecec62c51f1e",
+         "files": {"ffmpeg": "bin/ffmpeg"}},
+        {"url": "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffprobe.zip",
+         "sha256": "41ca7b7cba7992e33f1da3f1bf54db8ec103a4d387b1bfac3162062e8b1074ad",
+         "files": {"ffprobe": "bin/ffprobe"}}
+      ],
+      "windows-x64": [
+        {"url": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip",
+         "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+         "files": {"ffmpeg.exe": "bin/ffmpeg.exe", "ffprobe.exe": "bin/ffprobe.exe"}}
+      ],
+      "windows-arm64": [
+        {"url": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip",
+         "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+         "files": {"ffmpeg.exe": "bin/ffmpeg.exe", "ffprobe.exe": "bin/ffprobe.exe"}}
+      ],
+      "linux-x64": [
+        {"url": "https://ffmpeg.martin-riedl.de/download/linux/amd64/1795205506_9.1/ffmpeg.zip",
+         "sha256": "707d4fa675932cc310e39e1506ac9224049786119689e345fed1c453a8a0896e",
+         "files": {"ffmpeg": "bin/ffmpeg"}},
+        {"url": "https://ffmpeg.martin-riedl.de/download/linux/amd64/1795205506_9.1/ffprobe.zip",
+         "sha256": "5e4c53c9c86d6371027efa83d62c2cea00e02ded0234d8cc952d06c9259e4b33",
+         "files": {"ffprobe": "bin/ffprobe"}}
+      ],
+      "linux-arm64": [
+        {"url": "https://ffmpeg.martin-riedl.de/download/linux/arm64/1795204341_9.1/ffmpeg.zip",
+         "sha256": "e42242dd20b01cf9fe6cff1902b6e5e72be07c2b551d95abc8f332cdb0ff7d86",
+         "files": {"ffmpeg": "bin/ffmpeg"}},
+        {"url": "https://ffmpeg.martin-riedl.de/download/linux/arm64/1795204341_9.1/ffprobe.zip",
+         "sha256": "a1561aa2136bce9f51dac9b13be4480466a3031f82907d551619dcdc3b867ccc",
+         "files": {"ffprobe": "bin/ffprobe"}}
+      ]
+    }
+  },
+  "node": {
+    "version": "24.22.3",
+    "source": "https://nodejs.org/dist/v24.22.3/ (la distribución oficial; los sha256 son los de SHASUMS256.txt, firmado por el equipo de Node)",
+    "platforms": {
+      "macos-arm64": [
+        {"url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.gz",
+         "sha256": "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd",
+         "tree": "node"}
+      ],
+      "macos-x64": [
+        {"url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-x64.tar.gz",
+         "sha256": "977614af0504c81045e7fd85596dbca0e5f951b96681516dadafedcca8c447f7",
+         "tree": "node"}
+      ],
+      "windows-x64": [
+        {"url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip",
+         "sha256": "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f",
+         "tree": "node"}
+      ],
+      "windows-arm64": [
+        {"url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-arm64.zip",
+         "sha256": "b3cc74a295b39d4f273271e96f58c06dd2b35757ca12abec64c7d0598b434f14",
+         "tree": "node"}
+      ],
+      "linux-x64": [
+        {"url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz",
+         "sha256": "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb",
+         "tree": "node"}
+      ],
+      "linux-arm64": [
+        {"url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.xz",
+         "sha256": "6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c",
+         "tree": "node"}
+      ]
+    }
+  },
+  "gh": {
+    "version": "2.106.0",
+    "source": "https://github.com/cli/cli/releases (GitHub CLI, de GitHub)",
+    "platforms": {
+      "macos-arm64": [
+        {"url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_macOS_arm64.zip",
+         "sha256": "22b2b723dfbc69b6022b1b08604ff51c0db5aa8b6774b4ced1a47b8413a995d6",
+         "files": {"gh": "bin/gh"}}
+      ],
+      "macos-x64": [
+        {"url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_macOS_amd64.zip",
+         "sha256": "f43a04a5ffe0717e2e39d7591cbc50db24c6c38d09d0ea4998be27cd197758e3",
+         "files": {"gh": "bin/gh"}}
+      ],
+      "windows-x64": [
+        {"url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_amd64.zip",
+         "sha256": "d406f442ca0baa3d3e9c695e9cded1aa48e67dad3294b8947e5ab84f980b4844",
+         "files": {"gh.exe": "bin/gh.exe"}}
+      ],
+      "windows-arm64": [
+        {"url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_arm64.zip",
+         "sha256": "6099b15d88eb96b7955050e84bd002432f9572857402d7f342c87cfaeaa83082",
+         "files": {"gh.exe": "bin/gh.exe"}}
+      ],
+      "linux-x64": [
+        {"url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_amd64.tar.gz",
+         "sha256": "a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033",
+         "files": {"gh": "bin/gh"}}
+      ],
+      "linux-arm64": [
+        {"url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_arm64.tar.gz",
+         "sha256": "5e8a0c51e1a8345f36bd0b8bb88604b6a5388df16f3ab3e3b9b6d794fa223a67",
+         "files": {"gh": "bin/gh"}}
+      ]
+    }
+  }
+}

@@ -13,6 +13,27 @@
 workspace/*
 !workspace/.gitkeep
 
+# === Programas que instala tools/setup/install.py sin contraseña: quedan en la máquina ===
+.tools/
+uv.lock
+
+# === Lo que la persona deja en brand/sources/: los documentos se versionan; la media y lo pesado, no ===
+brand/sources/**/*.jpg
+brand/sources/**/*.jpeg
+brand/sources/**/*.png
+brand/sources/**/*.heic
+brand/sources/**/*.webp
+brand/sources/**/*.gif
+brand/sources/**/*.wav
+brand/sources/**/*.m4v
+brand/sources/**/*.zip
+brand/sources/**/*.rar
+brand/sources/**/*.7z
+brand/sources/**/*.psd
+brand/sources/**/*.ai
+brand/sources/**/*.sketch
+brand/sources/**/*.fig
+
 # === Video y música: nunca en el repositorio ===
 *.mp4
 *.mkv
