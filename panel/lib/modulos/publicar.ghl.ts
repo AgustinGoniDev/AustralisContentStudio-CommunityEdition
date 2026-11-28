@@ -236,7 +236,7 @@ export async function publicarClip(pedido: PedidoPublicarClip): Promise<Respuest
 
   // 2. GoHighLevel configured, and every network asked for free.
   const ghl = estadoGhl();
-  if (!ghl.listo) throw new ErrorPublicar(503, "Falta configurar GoHighLevel. Se conecta con /conectar en Claude Code.", ghl.faltan.join("\n"));
+  if (!ghl.listo) throw new ErrorPublicar(503, "Falta configurar GoHighLevel. Se conecta pidiendo «conectá GoHighLevel» en el chat del estudio (/conectar).", ghl.faltan.join("\n"));
   const pedidas = (["tiktok", "youtube", "instagram"] as const).filter((red) => destinos[red] !== undefined);
   for (const red of pedidas) {
     if (!ghl.redes.includes(red)) {

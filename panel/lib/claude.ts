@@ -1,16 +1,24 @@
 import "server-only";
 
 import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 
-import { lanzar, terminar } from "./procesos";
+import {
+  AsistenteError,
+  DEFAULT_TIMEOUT_MS,
+  comandoDe,
+  recoger,
+  type AsistenteRunOptions,
+  type AsistenteRunResult,
+} from "./cli";
+import { ES_WINDOWS } from "./procesos";
 
 /**
  * Runs the person's own Claude Code CLI as a subprocess against their
  * logged-in subscription, sealed so that it can only turn text into text. The
  * clips pipeline uses it for the one step that needs judgement: choosing the
- * moments of a transcript.
+ * moments of a transcript. It is the `claude` provider of `asistente.ts`.
  *
  * Four details make it sealed, and they are a set:
  *
@@ -27,36 +35,8 @@ import { lanzar, terminar } from "./procesos";
  * prompt travels as a command-line argument, and Windows caps its length.
  */
 
-export type ClaudeRunOptions = {
-  /** Short role and rules. Keep it well under a few hundred characters. */
-  systemPrompt: string;
-  /** The actual content. Arrives on stdin, so it can be as long as needed. */
-  input: string;
-  /** Model alias. Defaults to the CLI's. */
-  model?: string;
-  /** Hard ceiling on a single run. The process is ended when it elapses. */
-  timeoutMs?: number;
-  signal?: AbortSignal;
-};
-
-export type ClaudeRunResult = {
-  text: string;
-  durationMs: number;
-  /** List-price estimate reported by the CLI. Informational on a subscription. */
-  costUsd: number | null;
-};
-
-export class ClaudeError extends Error {
-  constructor(
-    message: string,
-    readonly detail: { code: string; stderr?: string | undefined; exitCode?: number | null },
-  ) {
-    super(message);
-    this.name = "ClaudeError";
-  }
-}
-
-const DEFAULT_TIMEOUT_MS = 180_000;
+export type ClaudeRunOptions = AsistenteRunOptions;
+export type ClaudeRunResult = AsistenteRunResult;
 
 /** Shape of `--output-format json`. Only the fields relied on are declared. */
 type CliEnvelope = {
@@ -67,147 +47,84 @@ type CliEnvelope = {
   total_cost_usd?: unknown;
 };
 
+/** The sealed call's arguments. Pure, so the tests can pin them. */
+export function argumentosClaude(options: Pick<AsistenteRunOptions, "systemPrompt" | "model">): string[] {
+  const args = [
+    "-p",
+    "--system-prompt",
+    options.systemPrompt,
+    "--tools",
+    "",
+    "--restricted",
+    "--strict-mcp-config",
+    "--no-session-persistence",
+    "--output-format",
+    "json",
+  ];
+  if (options.model) args.push("--model", options.model);
+  return args;
+}
+
+/** The environment of the call: the parent's, without the metered key. */
+export function entornoClaude(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const copia: NodeJS.ProcessEnv = { ...env };
+  delete copia["ANTHROPIC_API_KEY"];
+  return copia;
+}
+
+/**
+ * The `claude` program: `STUDIO_CLAUDE_BIN` if set, else the official
+ * installer's location when it exists (it is not always on the PATH the panel
+ * inherits), else `claude` from the PATH.
+ */
+export function comandoClaude(): string {
+  return comandoDe("STUDIO_CLAUDE_BIN", "claude", [path.join(homedir(), ".local", "bin", ES_WINDOWS ? "claude.exe" : "claude")]);
+}
+
+/** The answer out of the CLI's JSON envelope, or the reason it is not there. */
+export function respuestaClaude(raw: string): ClaudeRunResult {
+  let envelope: CliEnvelope;
+  try {
+    envelope = JSON.parse(raw) as CliEnvelope;
+  } catch (error) {
+    throw new AsistenteError("La respuesta del CLI no vino en JSON.", {
+      code: "bad_json",
+      stderr: `${(error as Error).message}: ${raw.slice(0, 800)}`,
+    });
+  }
+
+  if (envelope.is_error === true || envelope.subtype !== "success") {
+    throw new AsistenteError("La corrida terminó con error.", {
+      code: typeof envelope.subtype === "string" ? envelope.subtype : "unknown",
+      stderr: typeof envelope.result === "string" ? envelope.result : undefined,
+    });
+  }
+
+  return {
+    text: typeof envelope.result === "string" ? envelope.result : "",
+    durationMs: typeof envelope.duration_ms === "number" ? envelope.duration_ms : 0,
+    costUsd: typeof envelope.total_cost_usd === "number" ? envelope.total_cost_usd : null,
+  };
+}
+
 export async function runClaude(options: ClaudeRunOptions): Promise<ClaudeRunResult> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const cwd = await mkdtemp(path.join(tmpdir(), "studio-claude-"));
 
   try {
-    const args = [
-      "-p",
-      "--system-prompt",
-      options.systemPrompt,
-      "--tools",
-      "",
-      "--restricted",
-      "--strict-mcp-config",
-      "--no-session-persistence",
-      "--output-format",
-      "json",
-    ];
-    if (options.model) args.push("--model", options.model);
-
-    const env: NodeJS.ProcessEnv = { ...process.env };
-    delete env["ANTHROPIC_API_KEY"];
-
-    const raw = await recoger("claude", args, {
+    const { stdout } = await recoger(comandoClaude(), argumentosClaude(options), {
       cwd,
-      env,
+      env: entornoClaude(process.env),
       input: options.input,
       timeoutMs,
       signal: options.signal,
+      siFalta: "No encontré el comando `claude`. ¿Está instalado Claude Code en la terminal?",
     });
-
-    let envelope: CliEnvelope;
-    try {
-      envelope = JSON.parse(raw) as CliEnvelope;
-    } catch (error) {
-      throw new ClaudeError("La respuesta del CLI no vino en JSON.", {
-        code: "bad_json",
-        stderr: `${(error as Error).message}: ${raw.slice(0, 800)}`,
-      });
-    }
-
-    if (envelope.is_error === true || envelope.subtype !== "success") {
-      throw new ClaudeError("La corrida terminó con error.", {
-        code: typeof envelope.subtype === "string" ? envelope.subtype : "unknown",
-        stderr: typeof envelope.result === "string" ? envelope.result : undefined,
-      });
-    }
-
-    return {
-      text: typeof envelope.result === "string" ? envelope.result : "",
-      durationMs: typeof envelope.duration_ms === "number" ? envelope.duration_ms : 0,
-      costUsd: typeof envelope.total_cost_usd === "number" ? envelope.total_cost_usd : null,
-    };
+    return respuestaClaude(stdout);
   } finally {
     await rm(cwd, { recursive: true, force: true }).catch((error: unknown) => {
       // A leftover temporary folder is not worth failing a run over; it is said.
       console.warn(`[claude] no se pudo borrar ${cwd}: ${(error as Error).message}`);
     });
   }
-}
-
-function recoger(
-  command: string,
-  args: string[],
-  options: {
-    cwd: string;
-    env: NodeJS.ProcessEnv;
-    input: string;
-    timeoutMs: number;
-    signal?: AbortSignal | undefined;
-  },
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const child = lanzar(command, args, { cwd: options.cwd, env: options.env, stdio: ["pipe", "pipe", "pipe"] });
-
-    let stdout = "";
-    let stderr = "";
-    let settled = false;
-
-    const finish = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      options.signal?.removeEventListener("abort", onAbort);
-      fn();
-    };
-
-    const timer = setTimeout(() => {
-      terminar(child);
-      finish(() =>
-        reject(
-          new ClaudeError(`La corrida pasó el límite de ${Math.round(options.timeoutMs / 1000)} s.`, {
-            code: "timeout",
-            stderr: stderr.slice(0, 800),
-          }),
-        ),
-      );
-    }, options.timeoutMs);
-
-    const onAbort = () => {
-      terminar(child);
-      finish(() => reject(new ClaudeError("La corrida fue cancelada.", { code: "aborted" })));
-    };
-    options.signal?.addEventListener("abort", onAbort, { once: true });
-
-    child.stdout?.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
-    });
-    child.stderr?.on("data", (chunk: Buffer) => {
-      stderr += chunk.toString("utf8");
-    });
-
-    child.on("error", (error: NodeJS.ErrnoException) => {
-      finish(() =>
-        reject(
-          new ClaudeError(
-            error.code === "ENOENT"
-              ? "No encontré el comando `claude`. ¿Está instalado Claude Code?"
-              : `No pude ejecutar el CLI: ${error.message}`,
-            { code: error.code ?? "spawn_failed" },
-          ),
-        ),
-      );
-    });
-
-    child.on("close", (exitCode) => {
-      finish(() => {
-        if (exitCode === 0) {
-          resolve(stdout);
-          return;
-        }
-        reject(
-          new ClaudeError(`El CLI terminó con código ${exitCode}.`, {
-            code: "non_zero_exit",
-            exitCode,
-            stderr: stderr.slice(0, 800),
-          }),
-        );
-      });
-    });
-
-    child.stdin?.write(options.input);
-    child.stdin?.end();
-  });
 }

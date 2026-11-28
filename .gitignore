@@ -17,6 +17,10 @@ workspace/*
 .tools/
 uv.lock
 
+# === Las skills para Codex: copias que genera tools/setup/codex.py desde .claude/ ===
+/.agents/skills/
+/.agents/studio-codex.json
+
 # === Lo que la persona deja en brand/sources/: los documentos se versionan; la media y lo pesado, no ===
 brand/sources/**/*.jpg
 brand/sources/**/*.jpeg

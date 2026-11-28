@@ -21,11 +21,35 @@ const ConfigSchema = z.looseObject({
   language: z.string().max(10).optional(),
   timezone: z.string().max(80).optional(),
   folders: z.record(z.string(), z.unknown()).optional(),
+  assistant: z.unknown().optional(),
 });
+
+/** The assistant the person uses, and whose CLI the panel runs: `assistant` in config.json. */
+export const ASISTENTES = ["claude", "codex"] as const;
+export type Asistente = (typeof ASISTENTES)[number];
+
+/**
+ * The assistant from config.json's value, with `STUDIO_ASSISTANT` winning for
+ * one run, as in `tools/studio_config.py`. Missing is `claude`; anything else
+ * is `claude` too, with the reason, so a typo is said and not obeyed.
+ */
+export function asistenteDe(valor: unknown, delEntorno?: string): { asistente: Asistente; problema: string | null } {
+  const crudo = delEntorno?.trim() ? delEntorno : valor;
+  if (crudo === undefined || crudo === null || crudo === "") return { asistente: "claude", problema: null };
+  const texto = typeof crudo === "string" ? crudo.trim().toLowerCase() : "";
+  const conocido = ASISTENTES.find((a) => a === texto);
+  if (conocido) return { asistente: conocido, problema: null };
+  return {
+    asistente: "claude",
+    problema: `"assistant" de config.json tiene que ser "claude" o "codex" (dice ${JSON.stringify(crudo)}): uso claude.`,
+  };
+}
 
 export type ConfigEstudio = {
   idioma: string;
   zonaHoraria: string;
+  /** Whose CLI chooses the clip moments: `assistant` in config.json. */
+  asistente: Asistente;
   /** Absolute folders, by their key in `folders`. Empty or missing keys are left out. */
   carpetas: Partial<Record<ClaveCarpeta, string>>;
   /** Why config.json could not be read, when it could not. The defaults apply. */
@@ -76,10 +100,12 @@ export function leerConfig(): ConfigEstudio {
   }
 
   const idioma = (process.env["STUDIO_LANGUAGE"] ?? datos.language ?? POR_DEFECTO.idioma).trim().toLowerCase();
+  const asistente = asistenteDe(datos.assistant, process.env["STUDIO_ASSISTANT"]);
   return {
     idioma: idioma || POR_DEFECTO.idioma,
     zonaHoraria: datos.timezone?.trim() || POR_DEFECTO.zonaHoraria,
+    asistente: asistente.asistente,
     carpetas,
-    problema,
+    problema: problema ?? asistente.problema,
   };
 }

@@ -66,7 +66,7 @@ async function elegirInterprete(): Promise<string> {
   }
   throw new Error(
     "No encontré Python 3: ni el entorno .venv/ del repositorio ni python3, python o py en el PATH. " +
-      "Corré /chequeo en Claude Code para ver qué falta.",
+      "Pedí «revisá mi máquina» en el chat del estudio para ver qué falta.",
   );
 }
 

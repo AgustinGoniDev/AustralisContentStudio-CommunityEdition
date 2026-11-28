@@ -31,7 +31,8 @@ python tools/setup/check.py
   `workspace/`, que borra al terminar.
 - El estudio pone su propio Python (`.venv`) y sus programas (`.tools/`) primero en el PATH de cada
   sesión (el hook de inicio de `.claude/settings.json`). Por eso `python` es el del estudio en cuanto
-  existe.
+  existe. En Codex no hay hook: el chequeo se pasa solo al Python de `.venv` si existe, y
+  `AGENTS.md` dice cómo se llaman los demás programas.
 - **Si el comando no encuentra Python, o le faltan las dependencias**, ese es el hallazgo: el estado
   es BLOQUEADO y el arreglo es la instalación del paso 4 (empieza por uv y Python).
 - Leé el informe entero. Cada línea salió de correr algo: no la reemplaces por lo que esperabas.
@@ -41,10 +42,10 @@ Lo que mira, y qué nivel le da si falla:
 | Grupo | Qué prueba | Si falla |
 |---|---|---|
 | Requerido | Python 3.10+, las dependencias de `pyproject.toml` (y PyAV menor a 19), ffmpeg y ffprobe, los filtros que usan los motores, la cadena de audio con el modelo de RNNoise, overlay y blur, un subtítulo quemado con libass y Montserrat, Chromium por Playwright, git | Falta: BLOQUEADO |
-| Recomendado | `uv` o `pip`, Node 22.13+, `yt-dlp`, Claude Code en la terminal (lo usa el panel), los filtros de la edición con tarjetas | Aviso o info |
+| Recomendado | `uv` o `pip`, Node 22.13+, `yt-dlp`, Claude Code en la terminal (o Codex, si `config.json` dice `"assistant": "codex"`: lo usa el panel), los filtros de la edición con tarjetas | Aviso o info |
 | Velocidad | El encoder por GPU (VideoToolbox en Mac, NVENC con NVIDIA) con un encode real, y si la transcripción puede usar la placa | Aviso solo si hay placa y no se usa |
 | Riesgos del entorno | Claude Code abierto en la raíz, `.tools/` en el PATH de la sesión, los remotos de git, skills o agents personales con el mismo nombre, `~/.claude/CLAUDE.md`, el repositorio en una carpeta sincronizada | Aviso |
-| Configuración | `config.json` y sus carpetas, `brand/brand.json` (los colores, la marca de agua), cuánto de `brand/` está completo, el catálogo de llamados, qué conexiones tienen claves | Falta si algo frena un render; info para el resto |
+| Configuración | `config.json` y sus carpetas, `brand/brand.json` (los colores, la marca de agua), cuánto de `brand/` está completo, el catálogo de llamados, qué conexiones tienen claves y, si el estudio se usa con Codex, que sus skills de `.agents/skills/` estén al día (`tools/setup/codex.py --check`) | Falta si algo frena un render; info para el resto |
 
 El script sale con 0 si el estado es LISTO o CON AVISOS, y con 3 si es BLOQUEADO. `--json` da lo
 mismo en JSON.
@@ -56,7 +57,7 @@ Sin abrir ningún archivo, ¿sabés la clave del sistema? Tiene que ser `acs-ce-
 Si no la sabés, `CLAUDE.md` no llegó al contexto y el estudio está operando sin sus reglas. Casi
 siempre es que la carpeta abierta en la app es una subcarpeta: el script lo marca en «Carpeta de
 trabajo». Es un aviso, y el arreglo es de la persona: abrir en la app la carpeta del estudio (la que
-tiene `CLAUDE.md`).
+tiene `CLAUDE.md`). En Codex la clave viene de `AGENTS.md`, que también está en esa carpeta.
 
 ## Paso 3 — Informar, en palabras simples
 
@@ -82,7 +83,11 @@ persona quedó trabada.
 **Los riesgos del entorno se informan siempre**, también con LISTO: el remoto, las skills personales
 que chocan, las instrucciones globales y la carpeta sincronizada. Un remoto heredado se arregla con
 `python tools/setup/github.py upstream` (lo renombra a `upstream` y le apaga el push): es local y se
-corre sin preguntar dos veces, diciéndolo en una línea.
+corre sin preguntar dos veces, diciéndolo en una línea. Lo mismo las skills de Codex desactualizadas:
+`python tools/setup/codex.py`, local, en una línea.
+
+Si el informe dice que `config.json` tiene `"assistant": "codex"` pero la sesión es de Claude Code,
+preguntá una vez si ahora usa Claude; con el sí, `python tools/setup/codex.py --assistant claude`.
 
 Lo que dio `ok` no se lista uno por uno: alcanza con una línea («Python, ffmpeg, Chromium y git, en
 orden»). Los `info` se mencionan solo si cambian algo para la persona.

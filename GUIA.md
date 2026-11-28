@@ -195,6 +195,8 @@ los clips cierran sin llamado.
 Lo que no es secreto. Las rutas relativas se cuentan desde la raíz del repositorio; el arranque
 completa lo que haga falta.
 
+- `assistant`: con qué asistente usás el estudio, `claude` (el de partida) o `codex`. Lo cambia
+  `tools/setup/codex.py` (sección 7); el panel corre el CLI de ese asistente para elegir los momentos.
 - `language` y `timezone`: el idioma de la transcripción y de los textos, y la hora de lo que se
   programa.
 - `folders.recordings`: donde tu programa de grabación deja los videos.
@@ -351,7 +353,8 @@ Antes del merge, leé el `CHANGELOG.md` de la versión nueva (`git show upstream
   nuevo».
 - **Después del merge**: `uv sync --inexact` (o `pip install -e .`) si cambió `pyproject.toml`;
   `npm --prefix panel ci` y `npm --prefix panel run build` si cambió el panel (o pedile a Claude «abrí
-  el panel», que lo recompila solo); y `/chequeo`. Para subir lo tuyo: `python tools/setup/github.py
+  el panel», que lo recompila solo); si usás Codex, `python tools/setup/codex.py`, que pone al día
+  sus copias de las capacidades; y `/chequeo`. Para subir lo tuyo: `python tools/setup/github.py
   push`.
 - **Si tu copia vino de un ZIP** y el arranque no la pudo enganchar con la historia del estudio (lo
   dice al crear el repositorio), la primera actualización es `git merge upstream/main
@@ -380,6 +383,8 @@ dependencias, Chromium, Node) y separa lo que se arregla con un comando de lo qu
 | Las ediciones con tarjetas tardan o fallan al dibujar | HyperFrames usa tu Chrome o baja uno la primera vez; las tipografías del tema de partida se bajan de Google Fonts y necesitan red |
 | El panel no arranca | `python tools/setup/panel.py start` dice por qué. Necesita Node 22.13 o superior (`/chequeo` lo instala en `.tools/node`). Si el puerto 3000 está ocupado, `--port 3100` ([`panel/LEEME.md`](panel/LEEME.md)) |
 | El panel dice que no encuentra `claude` | La elección de momentos usa Claude Code en la terminal, que la app de escritorio no instala: `python tools/setup/install.py run --only claude` (el instalador oficial), y que tenga la sesión iniciada. Desde el chat, los clips se piden sin el panel |
+| El panel dice que no encuentra `codex` | `config.json` dice `"assistant": "codex"` y la elección de momentos usa Codex en la terminal: instalalo y entrá con tu cuenta (sección 7), o pedí los clips en el chat. Si volviste a Claude: `python tools/setup/codex.py --assistant claude` |
+| Codex no encuentra una capacidad, o corre una versión vieja | `python tools/setup/codex.py` vuelve a copiar las capacidades a `.agents/skills/` (sección 7) |
 | YouTube: `NO_TOKENS` o `invalid_grant` | Falta autorizar, o venció la autorización (a los siete días con el cliente en modo de prueba): `/operar-auth-youtube` |
 | GoHighLevel: sale con 3, o un 401/403 | Falta una clave, o el token no tiene los permisos: `/conectar`, bloque GoHighLevel |
 | Claude pide permiso para un comando | Es un comando que `.claude/settings.json` no tiene permitido: leé qué hace antes de aceptar |
@@ -387,3 +392,53 @@ dependencias, Chromium, Node) y separa lo que se arregla con un comando de lo qu
 
 Las capacidades largas tienen su propia tabla de problemas y una sección «Lo que todavía no está
 verificado»: si una falla, el mensaje casi siempre dice qué falta.
+
+---
+
+## 7. Codex en vez de Claude
+
+El estudio está hecho para Claude Code, y también anda en Codex. Abrís la carpeta del estudio en
+Codex y escribís «empecemos»: Codex lee [`AGENTS.md`](AGENTS.md) (Claude Code lee `CLAUDE.md`), que
+le dice que primero prepare el estudio para Codex, solo y sin preguntarte nada técnico, y que después
+siga con el arranque como en Claude.
+
+### La conversión: `tools/setup/codex.py`
+
+- **Copia cada capacidad** de `.claude/skills/` a `.agents/skills/`, donde Codex busca las skills de
+  un repositorio, con el frontmatter que pide (`name` y `description`) y los demás archivos tal cual.
+  Son copias y no enlaces (en Windows, un enlace pide el modo desarrollador), y no se versionan: el
+  original sigue en `.claude/`.
+- **Convierte los dos roles** (`investigar-yt-tema`, `generar-yt-video`) en skills con el mismo
+  nombre: en Codex corren en la conversación, con tus aprobaciones.
+- **Anota `"assistant": "codex"`** en `config.json`. El panel lo lee para elegir los momentos de los
+  clips con Codex.
+
+Correrla de nuevo pone al día las copias (después de traer una actualización, o de crear o cambiar una
+capacidad) y borra las de capacidades que ya no existen. `--check` dice si está al día sin tocar nada,
+y `/chequeo` lo informa. Nunca toca una skill de `.agents/skills/` que no generó, y frena si alguien
+editó una copia a mano: los cambios van en el original (`--force` pisa la copia). Corrida desde Claude
+Code, no cambia el asistente; `--assistant codex` o `--assistant claude` lo eligen a mano.
+
+### Qué cambia en Codex
+
+| En Claude Code | En Codex |
+|---|---|
+| `CLAUDE.md` | `AGENTS.md`, que le pide a Codex leer `CLAUDE.md` entero y dice qué cambia |
+| `/<capacidad>` | `$<capacidad>`, o pedirla en palabras |
+| Los agents (`claude --agent generar-yt-video "<pieza>"`) | Skills con el mismo nombre, en la misma conversación |
+| Los permisos de `.claude/settings.json`: qué comandos corren sin preguntar, `.env` bloqueado | No se traducen. Mandan el sandbox de Codex y sus aprobaciones: Codex puede pedirte aprobar un comando o el acceso a la red (las instalaciones lo necesitan). Que no lea `.env` lo dice `AGENTS.md`; ninguna regla lo bloquea |
+| El hook de inicio que pone `.venv` y `.tools/` primero en el PATH | Codex tiene hooks, pero no pueden cambiar el PATH de los comandos, y los de un proyecto piden que los apruebes antes. El estudio no los usa: los motores y el panel encuentran solos ffmpeg y Node en `.tools/`, el chequeo se pasa solo al Python de `.venv`, y `AGENTS.md` le dice a Codex que llame al Python del estudio por su ruta. `python tools/setup/codex.py --check` lista las rutas de esta máquina |
+| El panel elige los momentos con `claude -p`, sellado | Con `codex exec`: solo lectura, sin ejecutar comandos ni buscar en la web, sin tu `config.toml` de Codex, en una carpeta temporal y con tu sesión guardada (`panel/lib/codex.ts`) |
+
+### Qué hace falta
+
+La app de Codex (o su CLI) con una cuenta que lo incluya. Para el botón «Hacer los clips» del panel,
+además, el comando `codex` en la terminal con tu sesión iniciada, que se instala siguiendo la
+documentación oficial de Codex; sin él, los clips se piden en el chat.
+
+Codex acorta las descripciones de las skills cuando hay muchas: las del estudio ponen sus
+disparadores al principio para que igual las encuentre. Si una no aparece, Codex lee su `SKILL.md` de
+`.claude/skills/` (lo dice `AGENTS.md`).
+
+**Para volver a Claude**, abrí la carpeta en la app de Claude y pedí que vuelva el asistente a Claude
+(`python tools/setup/codex.py --assistant claude`). Las copias de `.agents/skills/` no le molestan.

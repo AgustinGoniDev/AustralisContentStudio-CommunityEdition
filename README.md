@@ -36,7 +36,7 @@ vos.
 
 - Una computadora con **macOS** (Apple Silicon) o **Windows**.
 - **La app de Claude**, con un plan que incluya Claude Code (Pro, Max o superior). El estudio se usa
-  en su pestaña **Code**.
+  en su pestaña **Code**. También anda en **Codex**, si es lo que usás.
 - **Una cuenta de GitHub** (gratis), si querés guardar tu trabajo en la nube. Es opcional.
 
 Nada más. Lo que haga falta para editar video (Python, ffmpeg, Node, el navegador que dibuja los
@@ -53,6 +53,9 @@ por GPU; en Mac, se codifica con VideoToolbox. Sin ninguna de las dos, tarda má
 2. **Abrila en la app de Claude**: pestaña **Code**, en la fila de abajo del cuadro de texto elegí el
    entorno **Local** y, en el control de la carpeta, **Open folder…**.
 3. **Escribí «empecemos».**
+
+**Si usás Codex en vez de Claude**, abrí la misma carpeta en Codex y escribí «empecemos»: el estudio
+se prepara solo para Codex y sigue igual. El detalle, en [`GUIA.md`](GUIA.md#7-codex-en-vez-de-claude).
 
 ## Qué pasa en el arranque
 
@@ -101,6 +104,10 @@ Pedí lo que necesitás en palabras: «sacá clips de este video», «editá el 
 de YouTube», «escribí el mail del video», «abrí la carpeta de los clips». Claude elige la capacidad
 que corresponde (la tabla «Te piden… → capacidad» de [`CLAUDE.md`](CLAUDE.md)) y te abre las carpetas
 y los archivos cuando hace falta.
+
+Si algo de una pieza no te gusta, decilo como te salga («el subtítulo es muy grande», «cortaste muy
+seco»): el estudio lo anota con la pieza, la rehace y, si se repite, te ofrece volverlo una regla para
+que no vuelva a pasar.
 
 Para guardar lo que cambiaste, pedí «guardá mi marca» o «subí los cambios a mi GitHub».
 

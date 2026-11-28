@@ -11,7 +11,7 @@ export function FaltaGhl({ faltan, que }: { faltan: string[]; que: string }) {
         ))}
       </ul>
       <p className="mt-2 text-[12px]">
-        Se conecta con <Ruta>/conectar</Ruta> en Claude Code, bloque GoHighLevel. Las claves van en <Ruta>.env</Ruta>, desde el
+        Se conecta pidiendo «conectá GoHighLevel» en el chat del estudio (<Ruta>/conectar</Ruta>). Las claves van en <Ruta>.env</Ruta>, desde el
         editor. Los clips siguen andando sin esto.
       </p>
     </div>

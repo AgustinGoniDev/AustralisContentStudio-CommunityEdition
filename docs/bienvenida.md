@@ -77,6 +77,9 @@ Funciona igual; Claude prepara la copia en el arranque.
 3. Tocá el control de al lado (la carpeta), elegí **Open folder…** y abrí la carpeta del estudio que
    bajaste en el paso 4.
 
+**Si usás Codex en vez de Claude:** en los pasos 3 y 5, la app de Codex en lugar de la de Claude.
+Abrí ahí la carpeta del estudio y seguí igual: el estudio se prepara solo para Codex la primera vez.
+
 ### 6. Escribí «empecemos»
 
 Eso es todo. Desde acá te guía Claude:

@@ -168,6 +168,8 @@ Si la capacidad deja archivos, van en una carpeta de `workspace/` con nombre pro
 - Si la capacidad necesita un destino propio de reglas (`[guiones]`, por ejemplo), sumalo a la lista
   de destinos de `brand/reglas.md` y que la skill lea esas líneas y las `[todo]`.
 - Claude Code registra las skills al arrancar: la nueva se dispara desde la próxima sesión.
+- Si el estudio se usa con Codex (existe `.agents/skills/`), corré `python tools/setup/codex.py`:
+  copia la skill nueva donde la busca Codex. La skill se escribe siempre en `.claude/skills/`.
 - Ofrecé el commit: `git add method/capacidades .claude/skills/<slug> CLAUDE.md` y
   `feat(skills): add <slug>`. Es su repositorio; si no quiere, no.
 

@@ -10,11 +10,15 @@ Corre en tu computadora (`127.0.0.1`), sin cuenta y sin login, y lee y escribe e
   instalar ni levantar nada más. Si la máquina no lo tiene, el que instala `/chequeo` en `.tools/node`
   sirve; el panel encuentra primero los programas de `.tools/`.
 - **Lo mismo que los clips**: Python con las dependencias del estudio, ffmpeg y ffprobe. `/chequeo`
-  en Claude Code dice si falta algo.
+  dice si falta algo.
 - **Claude Code en la terminal, con tu sesión iniciada**, para el paso que elige los momentos (ver
   «Clips»). Corre con tu suscripción, sin herramientas y sin leer nada de tu máquina. La app de
   escritorio no instala el comando `claude`: `python tools/setup/install.py run --only claude` lo
   instala con el instalador oficial. Sin él, el resto del panel anda, y los clips se piden en el chat.
+- **O Codex en la terminal**, si usás Codex: con `"assistant": "codex"` en `config.json` (lo anota
+  `tools/setup/codex.py`), ese paso corre con `codex exec`, en solo lectura, sin herramientas, sin tu
+  configuración de Codex y con tu sesión guardada. Lo mismo: sin el comando `codex`, los clips se piden
+  en el chat.
 - **GoHighLevel, opcional**, para Publicar y el Calendario. Sin él, los clips andan igual.
 
 ## Cómo se arranca
@@ -48,7 +52,9 @@ lanza `tools/...` con la raíz como carpeta de trabajo. Por eso se arranca desde
 
 Python se busca en este orden: el entorno `.venv/` del repositorio (el de `uv sync` o
 `python -m venv .venv`), y si no está, `python3`, `python` o `py`, el primero que responda como
-Python 3. `STUDIO_PYTHON` fuerza otro.
+Python 3. `STUDIO_PYTHON` fuerza otro. El CLI del asistente se busca en el PATH (`claude` también en
+`~/.local/bin`, donde lo deja su instalador); `STUDIO_CLAUDE_BIN` y `STUDIO_CODEX_BIN` fuerzan otro, y
+`STUDIO_ASSISTANT` pisa el `assistant` de `config.json` en una corrida.
 
 ## Las pantallas
 
@@ -62,9 +68,10 @@ le das un nombre (`<AAAA-MM-DD>-<tema>`) y «Hacer los clips». El panel corre l
 1. **Transcribe** con el tiempo de cada palabra, en el idioma de `config.json`.
 2. **Elige los momentos** con `.claude/skills/sacar-clips/SKILL.md` entera (la lee en cada corrida,
    así el panel y Claude Code aplican la misma vara) y las reglas `[clips]` y `[todo]` de
-   `brand/reglas.md`, que ganan sobre la skill. Lo hace Claude Code, sellado: solo recibe el texto y
-   devuelve el plan. Si ningún momento aguanta, el editor dice por qué; con una grabación de menos de
-   ocho minutos es lo esperable, y conviene una de diez o más.
+   `brand/reglas.md`, que ganan sobre la skill. Lo hace Claude Code (o Codex, según `config.json`),
+   sellado: solo recibe el texto y devuelve el plan (`lib/asistente.ts`). Si ningún momento aguanta,
+   el editor dice por qué; con una grabación de menos de ocho minutos es lo esperable, y conviene una
+   de diez o más.
 3. **Afina** la transcripción de los tramos elegidos y **monta** los clips.
 
 Todo queda en `workspace/clips/<nombre>/`, con los mismos archivos que deja la capacidad desde Claude

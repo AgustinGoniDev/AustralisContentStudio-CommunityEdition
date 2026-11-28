@@ -23,7 +23,8 @@ llegó al contexto o el sistema está operando sin sus reglas.
   número. Lo que es de la persona (cadencia, umbrales, canales) lo leen de `brand/` y `config.json`.
   En `capacidades/` van las notas del proceso de las capacidades que arma la persona con `capacidad`.
 - `.claude/skills/` — las capacidades. Claude Code las registra al arrancar y elige cuál aplica por
-  su `description`.
+  su `description`. Para Codex, `tools/setup/codex.py` las copia a `.agents/skills/` (copias
+  generadas que no se versionan: el original es siempre este).
 - `.claude/agents/` — los roles: `investigar-yt-tema` (busca los outliers de la semana) y
   `generar-yt-video` (produce un video paso a paso, con aprobación; se corre en el hilo principal
   con `claude --agent generar-yt-video "<pieza>"`).
@@ -32,10 +33,11 @@ llegó al contexto o el sistema está operando sin sus reglas.
   `tools/setup/` tiene lo del arranque: el chequeo del entorno (`check.py`), la instalación sin
   contraseña de lo que falta (`bootstrap.sh` e `install.py`, con las versiones y los sha256 en
   `downloads.json`), el repositorio propio y el remoto `upstream` (`github.py`), abrir carpetas,
-  archivos y links con la app del sistema (`opener.py`), levantar el panel (`panel.py`), la revisión
-  de la marca y el estado de las conexiones. `tools/theme/` convierte `brand.json` en el tema de las piezas en HTML
-  (variables CSS y tipografías). `tools/content/` lleva las piezas, el inventario y el feedback de
-  la persona sobre lo que se produce (`feedback.py`); `tools/utm/`, los links con UTM; `tools/youtube-channel-admin/`,
+  archivos y links con la app del sistema (`opener.py`), levantar el panel (`panel.py`), la
+  conversión para Codex (`codex.py`), la revisión de la marca y el estado de las conexiones.
+  `tools/theme/` convierte `brand.json` en el tema de las piezas en HTML (variables CSS y
+  tipografías). `tools/content/` lleva las piezas, el inventario y el feedback de la persona sobre lo
+  que se produce (`feedback.py`); `tools/utm/`, los links con UTM; `tools/youtube-channel-admin/`,
   el canal propio por OAuth; `tools/ghl/`, el Social Planner de GoHighLevel (opcional).
 - `.tools/` — los programas que instaló `tools/setup/install.py` (ffmpeg, Node, uv, gh). No viaja con
   el repositorio.
@@ -50,9 +52,12 @@ llegó al contexto o el sistema está operando sin sus reglas.
 - `docs/` — notas técnicas para quien modifique el sistema, el mensaje de bienvenida para alguien que
   recibe el estudio (`bienvenida.md`) y lo que conviene saber antes de compartirlo
   (`para-quien-comparte.md`).
-- `config.json` — las carpetas de esta máquina, el idioma, la zona horaria, los UTM, la vara de los
-  outliers, el largo de los reels y a cuántos días se lee cada pieza. Sin secretos.
+- `config.json` — el asistente con que se usa (`claude` o `codex`), las carpetas de esta máquina, el
+  idioma, la zona horaria, los UTM, la vara de los outliers, el largo de los reels y a cuántos días se
+  lee cada pieza. Sin secretos.
 - `.env` — las claves. Se crea copiando `.env.example`.
+- `AGENTS.md` — lo que lee Codex en lugar de este archivo: cómo se prepara el estudio para Codex y
+  qué cambia. Codex lee después este archivo entero.
 
 ## Cómo se trabaja
 
@@ -79,7 +84,8 @@ desde el panel que desde Claude Code, con el mismo `config.json`, el mismo `.env
 `.claude/settings.json` (`.claude/hooks/tools-path.sh`) pone `.venv` y `.tools/` al principio del PATH
 de los comandos que corrés: `python` es el del estudio y `ffmpeg`, `node` y `uv` son los que instaló.
 Los comandos de las capacidades se escriben con `python`; si `python` no aparece, `/chequeo` dice por
-qué (con `uv`, el mismo comando va con `uv run python …`).
+qué (con `uv`, el mismo comando va con `uv run python …`). Codex no tiene ese hook: `AGENTS.md` dice
+cómo se llaman ahí el Python y los programas del estudio.
 
 ## La primera vez
 
@@ -141,6 +147,7 @@ sin completar usan el tema de partida.
 | Que una capacidad trabaje distinto, o arreglar algo que sale mal siempre | `mejorar-capacidad`: propone un cambio a la skill o una regla, con la evidencia de su uso |
 | Sumar un servicio o una herramienta externa (una API, una CLI, un MCP) | `agregar-conexion` |
 | Entender cómo está armado el estudio o dónde se cambia algo | `GUIA.md` |
+| Usar el estudio en Codex, o volver de Codex a Claude | `AGENTS.md` y `python tools/setup/codex.py` (`GUIA.md`, sección 7); de vuelta, `--assistant claude` |
 
 La cadena de YouTube se corre en orden (`method/producir-video-youtube.md`): `investigar-yt-tema` →
 `planificar-semana-youtube` → `generar-yt-video` → `armar-presentacion-yt` → grabar → `editar-yt-mid`

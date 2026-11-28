@@ -5,7 +5,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { escribirAtomico } from "../archivos";
-import { runClaude } from "../claude";
+import { runAsistente } from "../asistente";
 import { leerConfig } from "../config";
 import { repoPath, toolPath, workspacePath } from "../paths";
 import { lanzar, terminar } from "../procesos";
@@ -28,9 +28,10 @@ import { escribirPlan, leerMontaje, leerPlan, leerProgreso, rutaPlan, rutaProgre
 /**
  * The stages that turn a recording into clips, run as processes: transcribe,
  * choose, prepare, refine, render. Three of them are scripts; only choosing
- * needs judgement, and the model is asked that one question with `runClaude`,
- * which runs with no tools at all. This module writes `momentos.json`; the
- * model only ever returns text.
+ * needs judgement, and the model is asked that one question with
+ * `runAsistente`: the person's Claude Code or Codex CLI, as config.json says,
+ * run with no tools at all. This module writes `momentos.json`; the model only
+ * ever returns text.
  *
  * The model gets the whole `sacar-clips` skill, read at run time, and not an
  * extract of it: an extract of the criteria alone chose fewer moments than an
@@ -218,7 +219,7 @@ export async function elegirMomentos(datos: {
 
   // The system prompt travels as a command-line argument and stays short.
   // Everything long -- the skill, rules and transcript -- goes through stdin.
-  const resultado = await runClaude({
+  const resultado = await runAsistente({
     systemPrompt:
       "Sos un editor de contenido. Elegís los momentos de un video que se sostienen solos como clip. " +
       "Respondés únicamente con JSON, sin texto alrededor.",

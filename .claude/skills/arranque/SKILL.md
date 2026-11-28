@@ -39,6 +39,11 @@ Alguien que **nunca abre una terminal**: trabaja en la app de Claude, en la pest
 
 ## Antes de decir nada
 
+0. **El asistente.** Si te cargó `AGENTS.md` (solo lo lee Codex), sos Codex: la conversión de
+   `AGENTS.md`, «Al empezar cada sesión», va primero, sola y en una línea; si todavía no hay Python,
+   va después de la fase 0. Si sos Claude Code y `config.json` dice `"assistant": "codex"`, preguntá
+   una sola vez si ahora usa Claude (con el sí, `python tools/setup/codex.py --assistant claude`).
+   Fuera de esos casos no se pregunta nada: el asistente ya se sabe.
 1. **Leé `workspace/arranque.md`.** Si existe, la persona ya empezó: retomá donde dice «Dónde
    retomar» y no repitas nada de lo que ya hizo o contestó.
 2. **Mirá `brand/`.** Cada archivo de texto dice su estado en el encabezado: `status: template` es

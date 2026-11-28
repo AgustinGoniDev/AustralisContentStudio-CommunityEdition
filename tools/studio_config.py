@@ -107,6 +107,10 @@ use_local_tools()
 # --------------------------------------------------------------------- config.json
 
 CONFIG_DEFAULTS: dict[str, Any] = {
+    # Con qué asistente se usa el estudio: claude (Claude Code) o codex. Lo cambia
+    # tools/setup/codex.py; el panel corre el CLI de ese asistente para elegir los
+    # momentos de los clips.
+    'assistant': 'claude',
     'language': 'es',
     'timezone': 'America/Argentina/Buenos_Aires',
     'folders': {
@@ -200,6 +204,28 @@ def language() -> str:
 
 def timezone() -> str:
     return str(config().get('timezone') or CONFIG_DEFAULTS['timezone'])
+
+
+ASSISTANTS = ('claude', 'codex')
+
+
+def assistant() -> str:
+    """El asistente con que se usa el estudio: claude o codex. STUDIO_ASSISTANT lo pisa en una corrida."""
+    value = os.environ.get('STUDIO_ASSISTANT') or config().get('assistant') or 'claude'
+    text = str(value).strip().lower()
+    if text not in ASSISTANTS:
+        raise ConfigError(f'"assistant" de config.json tiene que ser "claude" o "codex" (dice {value!r}).')
+    return text
+
+
+def studio_python() -> Path | None:
+    """El Python del estudio (.venv, que crea tools/setup/bootstrap.sh), si existe.
+
+    Sin el hook de inicio de Claude Code (en Codex, o en una terminal propia),
+    `python` puede ser otro: este es el que tiene las dependencias.
+    """
+    candidate = ROOT / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+    return candidate if candidate.is_file() else None
 
 
 def camera_column(width: float) -> tuple[float, float]:
@@ -673,7 +699,8 @@ if __name__ == '__main__':
             stream.reconfigure(encoding='utf-8')
     print(f'raíz: {ROOT}')
     print(f'config.json: {"está" if CONFIG_FILE.exists() else "no está (valores por defecto)"}')
-    print(f'idioma: {language()}   zona horaria: {timezone()}')
+    print(f'idioma: {language()}   zona horaria: {timezone()}   asistente: {config().get("assistant")}')
+    print(f'Python del estudio: {studio_python() or "no está (.venv no existe)"}')
     for variable, key in FOLDER_KEYS.items():
         value, source = folder_value(variable)
         if value:

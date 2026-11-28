@@ -172,6 +172,8 @@ def _load(name: str, path: Path) -> Any:
     if spec is None or spec.loader is None:
         raise ImportError(f'no se pudo cargar {path}')
     module = importlib.util.module_from_spec(spec)
+    # Registrado antes de correrlo: dataclasses busca el módulo de cada clase en sys.modules.
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -190,6 +192,34 @@ def _deps_fix() -> str:
 
 def _is_local(path: str | None) -> bool:
     return bool(path) and Path(str(path)).resolve().parent == LOCAL_BIN.resolve()
+
+
+def _in_studio_python(argv: list[str]) -> int | None:
+    """Vuelve a correr el chequeo con el Python del estudio (.venv) si existe y este es otro.
+
+    Sin el hook de inicio de Claude Code (en Codex, o en una terminal propia),
+    `python` puede ser el del sistema, sin las dependencias que están en .venv:
+    el chequeo las daría por faltantes. Devuelve el código del chequeo hecho con
+    .venv, o None para seguir con este Python (ya es el del estudio, no hay
+    .venv, o no arranca).
+    """
+    if os.environ.get('STUDIO_CHECK_SAME_PYTHON') or _studio_config is None:
+        return None
+    studio = _studio_config.studio_python()
+    venv = ROOT / '.venv'
+    if studio is None:
+        return None
+    try:
+        if Path(sys.prefix).resolve() == venv.resolve():
+            return None
+    except OSError:
+        return None
+    # El PATH heredado, no el que ya tocó studio_config: el chequeo de .tools/ mira el de la sesión.
+    env = {**os.environ, 'PATH': INHERITED_PATH, 'STUDIO_CHECK_SAME_PYTHON': '1'}
+    try:
+        return subprocess.run([str(studio), str(Path(__file__).resolve()), *argv], env=env, cwd=os.getcwd()).returncode
+    except OSError:
+        return None
 
 
 # ---------------------------------------------------------------------- requerido
@@ -500,8 +530,27 @@ def check_node(report: Report) -> None:
     check_hyperframes_browser(report)
 
 
-def check_claude_cli(report: Report) -> None:
-    """El comando claude, que usa el panel para elegir los momentos de los clips (lib/claude.ts)."""
+def _assistant() -> str:
+    """El asistente de config.json; uno que no se puede leer cuenta como claude (check_configuration lo informa)."""
+    try:
+        import studio_config
+        return studio_config.assistant()
+    except Exception:  # noqa: BLE001
+        return 'claude'
+
+
+def check_assistant_cli(report: Report) -> None:
+    """El CLI del asistente, que usa el panel para elegir los momentos de los clips (panel/lib/asistente.ts)."""
+    if _assistant() == 'codex':
+        found = shutil.which('codex')
+        if found:
+            report.add('Recomendado', 'Codex en la terminal', OK, found)
+        else:
+            report.add('Recomendado', 'Codex en la terminal', INFO,
+                       'No está el comando codex: config.json dice "assistant": "codex", y el botón «Hacer los clips» '
+                       'del panel lo usa para elegir los momentos. En la app de Codex, los clips se piden en el chat y '
+                       'no lo necesitan.')
+        return
     found = shutil.which('claude') or next(
         (str(p) for p in (Path.home() / '.local' / 'bin' / ('claude.exe' if SYSTEM == 'windows' else 'claude'),)
          if p.is_file()), None)
@@ -521,11 +570,58 @@ def check_local_tools(report: Report) -> None:
     inherited = {os.path.normcase(os.path.normpath(p)) for p in INHERITED_PATH.split(os.pathsep) if p}
     if os.path.normcase(os.path.normpath(str(LOCAL_BIN))) in inherited:
         report.add('Riesgos del entorno', 'Herramientas locales', OK, '.tools/ está en el PATH de esta sesión')
+    elif _assistant() == 'codex':
+        report.add('Riesgos del entorno', 'Herramientas locales', INFO,
+                   'Los programas instalados en .tools/ no están en el PATH: Codex no tiene el hook de inicio que los '
+                   'suma. Los motores y el panel los encuentran solos; para un comando suelto, por su ruta '
+                   '(python tools/setup/codex.py --check dice cuáles hay).')
     else:
         report.add('Riesgos del entorno', 'Herramientas locales', INFO,
                    'Los programas instalados en .tools/ no están en el PATH de esta sesión. Los motores los encuentran '
                    'igual; para un comando suelto, llamalos por su ruta (.tools/bin/ffmpeg) o abrí una sesión nueva '
                    'de Claude, que los suma al empezar.')
+
+
+def check_codex(report: Report) -> None:
+    """Las skills de Codex (.agents/skills/, de tools/setup/codex.py), si el estudio se usa con Codex."""
+    group = 'Configuración'
+    assistant = _assistant()
+    try:
+        codex = _load('codex_setup', HERE / 'codex.py')
+        state = codex.status(ROOT)
+    except Exception as error:  # noqa: BLE001  una conversión rota se informa y el chequeo sigue
+        if assistant == 'codex':
+            report.add(group, 'Codex', WARN, f'No se pudo revisar la conversión: {error}')
+        return
+    if os.environ.get('CLAUDECODE') and assistant == 'codex':
+        report.add(group, 'Asistente', WARN,
+                   'config.json dice "assistant": "codex", pero esta sesión es de Claude Code: el panel elige los '
+                   'momentos de los clips con Codex.',
+                   'Si ahora usás Claude: python tools/setup/codex.py --assistant claude', PERSON)
+    if not state['converted'] and assistant != 'codex':
+        return  # el estudio se usa con Claude Code: no hay nada que revisar
+    if not state['converted']:
+        report.add(group, 'Codex', WARN, 'config.json dice "assistant": "codex", pero las skills no están en '
+                                         '.agents/skills/: Codex no las ve.', 'python tools/setup/codex.py', COMMAND)
+    elif state['conflicts']:
+        report.add(group, 'Codex', WARN,
+                   'Hay copias de .agents/skills/ cambiadas a mano: ' + '; '.join(state['conflicts'][:3]),
+                   'Pasá el cambio al original de .claude/ y corré python tools/setup/codex.py --force', PERSON)
+    elif not state['up_to_date']:
+        report.add(group, 'Codex', WARN,
+                   f'{len(state["pending"])} skills de .agents/skills/ no están al día con .claude/ '
+                   f'({", ".join(state["pending"][:6])}): Codex corre la versión vieja.',
+                   'python tools/setup/codex.py', COMMAND)
+    else:
+        report.add(group, 'Codex', OK, f'{state["skills"]} skills al día en .agents/skills/ '
+                                       f'(config.json: "assistant": "{state["assistant"]}")')
+    for problem in state['problems']:
+        report.add(group, 'Codex', INFO, problem)
+    if state['user_collisions']:
+        report.add('Riesgos del entorno', 'Skills personales de Codex', WARN,
+                   f'En ~/.agents/skills/ hay {", ".join(state["user_collisions"])} con el mismo nombre que las del '
+                   'estudio: Codex muestra las dos y puede elegir la tuya.',
+                   'Renombrá o mové las tuyas de ~/.agents/skills/ (el estudio no las toca)', PERSON)
 
 
 def check_hyperframes_browser(report: Report) -> None:
@@ -630,8 +726,8 @@ def check_working_directory(report: Report) -> None:
         return
     if here != ROOT.resolve():
         report.add(group, 'Carpeta de trabajo', WARN,
-                   f'Claude Code está parado en {here}, no en la raíz ({ROOT}): quedan afuera los permisos y las '
-                   'reglas del repositorio.', f'Cerrá Claude Code y abrilo en {ROOT}', PERSON)
+                   f'La sesión está parada en {here}, no en la raíz ({ROOT}): quedan afuera los permisos y las '
+                   'reglas del repositorio.', f'Cerrá la app y abrí la carpeta {ROOT}', PERSON)
     else:
         report.add(group, 'Carpeta de trabajo', OK, f'la raíz del repositorio ({ROOT})')
 
@@ -817,6 +913,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--json', action='store_true', help='El informe en JSON')
     args = parser.parse_args(argv)
 
+    moved = _in_studio_python(sys.argv[1:] if argv is None else argv)
+    if moved is not None:
+        return moved
+
     report = Report()
     if check_python(report):
         check_dependencies(report)
@@ -826,7 +926,7 @@ def main(argv: list[str] | None = None) -> int:
     check_git(report)
     check_installers(report)
     check_node(report)
-    check_claude_cli(report)
+    check_assistant_cli(report)
     if shutil.which('ffmpeg'):
         check_encoder(report)
     check_gpu(report)
@@ -836,6 +936,7 @@ def main(argv: list[str] | None = None) -> int:
     check_personal_overrides(report)
     check_synced(report)
     check_configuration(report)
+    check_codex(report)
 
     if args.json:
         print(json.dumps({'status': report.status, 'items': report.items}, ensure_ascii=False, indent=2))

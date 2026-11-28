@@ -9,7 +9,7 @@ import { lanzar, terminar } from "./procesos";
 /**
  * What this machine has for the two things the panel launches: ffmpeg for the
  * clips, and GoHighLevel for publishing. Probed, never read from a document.
- * The full check of the machine is `/chequeo` in Claude Code
+ * The full check of the machine is `/chequeo` in the studio's chat
  * (`tools/setup/check.py`); this is only what a screen needs to say before
  * offering a button that would fail.
  */
@@ -27,7 +27,7 @@ function probarFfmpeg(): Promise<EstadoFfmpeg> {
     const hijo = lanzar("ffmpeg", ["-hide_banner", "-version"], { stdio: ["ignore", "pipe", "ignore"] });
     const reloj = setTimeout(() => {
       terminar(hijo);
-      resolver({ conectada: false, detalle: "ffmpeg no respondió en 15 segundos.", remedio: "Corré /chequeo en Claude Code." });
+      resolver({ conectada: false, detalle: "ffmpeg no respondió en 15 segundos.", remedio: "Pedí «revisá mi máquina» en el chat del estudio." });
     }, 15_000);
     hijo.stdout?.on("data", (trozo: Buffer) => (salida += trozo.toString("utf8")));
     hijo.on("error", (error: NodeJS.ErrnoException) => {
@@ -35,7 +35,7 @@ function probarFfmpeg(): Promise<EstadoFfmpeg> {
       resolver({
         conectada: false,
         detalle: error.code === "ENOENT" ? "ffmpeg no está en el PATH." : `ffmpeg no arrancó: ${error.message}`,
-        remedio: "Corré /chequeo en Claude Code: dice cómo instalarlo.",
+        remedio: "Pedí «revisá mi máquina» en el chat del estudio: lo instala.",
       });
     });
     hijo.on("close", (codigo) => {
@@ -44,7 +44,7 @@ function probarFfmpeg(): Promise<EstadoFfmpeg> {
       resolver(
         codigo === 0
           ? { conectada: true, detalle: version || "ffmpeg responde.", remedio: null }
-          : { conectada: false, detalle: `ffmpeg salió con código ${codigo}.`, remedio: "Corré /chequeo en Claude Code." },
+          : { conectada: false, detalle: `ffmpeg salió con código ${codigo}.`, remedio: "Pedí «revisá mi máquina» en el chat del estudio." },
       );
     });
   });

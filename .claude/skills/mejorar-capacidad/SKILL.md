@@ -110,9 +110,13 @@ La persona decide. Si aprueba, aplicá exactamente lo que aprobó, mostrá el di
 commit: `fix(skills): improve <slug> with feedback from N pieces` o, si es una regla,
 `docs(brand): add rule for <destino>`. Si no aprueba, no se toca nada.
 
-Con el cambio aplicado, anotá en cada comentario que lo respaldó en qué quedó:
-`python tools/content/feedback.py actualizar <carpeta> <id> --regla "<la regla o el cambio, en una línea>"`.
-Así el próximo `anotar` muestra que ya es regla y no se vuelve a proponer.
+Con el cambio aplicado:
+
+- Anotá en cada comentario que lo respaldó en qué quedó:
+  `python tools/content/feedback.py actualizar <carpeta> <id> --regla "<la regla o el cambio, en una línea>"`.
+  Así el próximo `anotar` muestra que ya es regla y no se vuelve a proponer.
+- Si el estudio se usa también con Codex (existe `.agents/skills/`), corré
+  `python tools/setup/codex.py`: la copia de la capacidad para Codex se pone al día con el cambio.
 
 Si el patrón dice que el problema **no** es la skill —falta una conexión, el proceso de la persona
 cambió, la capacidad está mal planteada de raíz— decilo. La respuesta correcta puede ser

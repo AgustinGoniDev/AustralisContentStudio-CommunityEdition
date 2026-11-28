@@ -54,7 +54,7 @@ export default async function ContenidoPage() {
         {trabajos.length === 0 ? (
           <Vacio titulo="Todavía no hay ninguno">
             Cada video que se procesa queda en <Ruta>workspace/clips/&lt;nombre&gt;/</Ruta>, también los que se sacan con{" "}
-            <Ruta>sacar-clips</Ruta> desde Claude Code.
+            <Ruta>sacar-clips</Ruta> desde el chat.
           </Vacio>
         ) : (
           <ul className="space-y-2">
