@@ -18,6 +18,16 @@ Contáselo a la persona en una frase: todo lo que se diseña sale de este archiv
 | `watermark` | La marca de agua de los clips, arriba a la derecha de la cámara. `icon` vale `youtube`, `isotype`, `none` o la ruta de una imagen PNG |
 | `vocabulary` | La transcripción fina de los tramos elegidos (la escribe el área 3) |
 
+## Si hay archivos
+
+Si en `brand/sources/` hay un logo, un manual de marca o capturas de sus piezas, miralos con Read
+antes de preguntar y **proponé**: los colores en hexadecimal (fondo, acento, texto), la tipografía que
+nombre el manual y el logo para `brand/assets/`. La propuesta va en la línea «Tu identidad» del
+resumen de la fase 2 y entra con ese sí, sin una segunda aprobación de la paleta; después se pregunta
+solo lo que no salió de ahí. Una tipografía nombrada sin su archivo se anota en «Abierto» (las piezas
+siguen con la de partida hasta que esté el archivo, `brand/fonts/LEEME.md`). Un logo que sirva (PNG con fondo
+transparente o SVG) se copia a `brand/assets/` con su sí: la persona no mueve archivos.
+
 ## Las preguntas, de a una
 
 1. **El nombre.** ¿Cómo se llama tu marca, o tu canal? → `name`.
@@ -32,12 +42,13 @@ Contáselo a la persona en una frase: todo lo que se diseña sale de este archiv
 3. **El resaltado de los subtítulos.** En los subtítulos, la palabra importante va en otro color.
    ¿Querés el acento, u otro color que se lea bien sobre cualquier video?
 4. **La tipografía.** ¿Usás una tipografía de marca? Si tenés los archivos (`.ttf`, `.otf`, `.woff2`),
-   dejalos en `brand/fonts/` y seguí `brand/fonts/LEEME.md`: una para los títulos (`titles`), y si
+   abrile `brand/fonts/` con `python tools/setup/opener.py brand/fonts`, que los suelte ahí, y seguí
+   `brand/fonts/LEEME.md`: una para los títulos (`titles`), y si
    quiere, otra para el texto (`body`); y un archivo de un solo peso para los subtítulos
    (`display_file`). Si es de Google Fonts, se baja de ahí con su licencia. Sin archivo, se queda el
    tema de partida.
-5. **El logo y el isotipo.** Si los tenés en PNG con fondo transparente (o SVG), dejalos en
-   `brand/assets/`. El isotipo es el símbolo solo, sin el nombre: es el que va en las piezas chicas.
+5. **El logo y el isotipo.** Si los tenés en PNG con fondo transparente (o SVG), abrile
+   `brand/assets/` con `opener.py` para que los suelte ahí. El isotipo es el símbolo solo, sin el nombre: es el que va en las piezas chicas.
 6. **La marca de agua de los clips.** Va arriba a la derecha de la cámara: el nombre del canal junto
    a un ícono (el de YouTube, tu isotipo o ninguno), o una imagen tuya con fondo transparente. ¿Qué
    texto e ícono, o qué imagen?
@@ -88,7 +99,7 @@ Tiene que terminar en `brand.json: sirve`. Un `[error]` frena un render (un colo
 una imagen de marca de agua que no existe): se corrige y se vuelve a correr. Un `[aviso]` (una
 clave mal escrita, poco contraste en el título) se le muestra a la persona y decide ella.
 
-Con la validación pasada, el área está cerrada: decilo, marcá el área 5 en
-`workspace/arranque.md` y seguí. Los colores se ven de verdad en los clips de la fase 2. Una
+Con la validación pasada, el área está cerrada: decilo, anotá `brand.json` en «Borradores» de
+`workspace/arranque.md` y seguí. Los colores se ven de verdad en los clips de la fase 3. Una
 presentación o un tablero ya hechos toman la marca nueva con
 `python tools/theme/theme.py apply <archivo.html>`.

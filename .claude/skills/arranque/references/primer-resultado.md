@@ -1,4 +1,4 @@
-# Fase 2 — El primer resultado: clips de un video propio
+# Fase 3 — El primer resultado: clips de un video propio
 
 El cierre del arranque es algo que la persona puede publicar: clips verticales de un video suyo, con
 sus colores, su marca de agua y su llamado. No hace falta ninguna conexión ni ninguna clave.
@@ -17,9 +17,11 @@ Preguntá, de a una cosa:
    Si la persona solo tiene algo corto, decíselo antes de transcribir y ofrecé esperar a una
    grabación más larga. Que sea **sin subtítulos quemados**: la grabación original o la vertical
    que se hace a la par, no el video ya editado (ver `sacar-clips`, «De qué archivo se sacan»).
-2. **¿Dónde guarda las grabaciones tu programa de grabación?** Si las guarda siempre en la misma
-   carpeta, ofrecé anotarla en `folders.recordings` de `config.json` (y la de las verticales en
-   `folders.clips_source`, si las graba aparte). Revisá que la carpeta exista.
+2. **Que lo suelte en una carpeta que le abrís vos.** Lo más simple es la de grabaciones del
+   estudio: `python tools/setup/opener.py --create workspace/recordings`, y que arrastre el video ahí
+   (no se versiona). Si su programa de grabación guarda siempre en la misma carpeta, ofrecé anotarla en
+   `folders.recordings` de `config.json` (y la de las verticales en `folders.clips_source`, si las
+   graba aparte), así no tiene que mover nada la próxima vez. Revisá que la carpeta exista.
 
 Si la persona solo tiene el link de un video suyo en YouTube, sin subtítulos quemados, `sacar-clips`
 lo baja con `tools/clips/bajar.py`, que necesita `yt-dlp` (el chequeo dice si está).
@@ -57,7 +59,9 @@ para siempre, es una regla `[clips]` en `brand/reglas.md` o un cambio en `sacar-
 
 Seguí `armar-clips`: el comando con `--palabras` apuntando a `palabras_medium.json` y la salida en la
 carpeta del slug. La entrega es la de `armar-clips`, «La entrega»: la ruta y la duración de cada
-clip, la palabra del llamado, si lleva música, y dos cuadros de cada clip mirados con Read.
+clip, la palabra del llamado, si lleva música, y dos cuadros de cada clip mirados con Read. Al
+terminar, abrile la carpeta de los clips con `python tools/setup/opener.py <carpeta>` para que los
+vea.
 
 ## 4. La primera ronda
 
@@ -71,4 +75,4 @@ Preguntale qué cambiaría. Lo que diga va a uno de tres lugares, siempre con su
 
 Una sola ronda. Si quiere seguir afinando, ya está usando el estudio: el arranque terminó.
 
-Marcá la fase 2 en `workspace/arranque.md` y pasá al cierre.
+Marcá la fase 3 en `workspace/arranque.md` y seguí (el panel es opcional; si no lo pide, el cierre).

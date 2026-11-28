@@ -1,5 +1,14 @@
 # La entrevista
 
+Tiene dos usos:
+
+- **Entera, si la persona no tiene archivos ni links** (fase 2 de `SKILL.md`). Es corta a propósito:
+  la apertura de cada área y solo las repreguntas que la respuesta no cubrió. Cada archivo se escribe
+  al cerrar su área, con lo que dijo: eso ya es su sí.
+- **Como banco de preguntas para los huecos**, cuando el borrador salió de sus archivos
+  (`fuentes.md`, paso 5): se toma la pregunta del área que falta y se la vuelve concreta con lo que ya
+  se leyó.
+
 Seis áreas, cada una con su archivo. El orden es una sugerencia, no un riel. Cada pregunta de abajo
 se hace sola, y la siguiente espera la respuesta.
 
@@ -182,8 +191,8 @@ Al cerrar el área, escribilo y decilo en una línea («Listo: tu perfil quedó 
   leer dentro de seis meses. Las citas textuales van entre comillas.
 - **Nada que no haya dicho.** Si para completar un apartado tenés que suponer, es un «Abierto».
 
-Después, marcá el área en `workspace/arranque.md` y escribí la próxima pregunta en «Dónde
-retomar».
+Después, anotá el archivo en «Borradores» de `workspace/arranque.md` y escribí la próxima
+pregunta en «Dónde retomar».
 
 ## Calibrar la profundidad
 
