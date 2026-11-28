@@ -203,6 +203,92 @@ class FeedbackTest(unittest.TestCase):
         self.assertEqual([(m['numero'], m['titulo']) for m in found], [(2, 'No va')])
         self.assertEqual(feedback.excluded_moments('otro', clips_dir=self.root / 'clips'), [])
 
+    def test_panel_notes_keep_the_history_of_a_clip(self):
+        db = self.root / 'panel.db'
+        connection = sqlite3.connect(db)
+        connection.execute('CREATE TABLE entidades (coleccion TEXT, id TEXT, data TEXT, creado TEXT, actualizado TEXT)')
+        data = {'slug': 'v1', 'archivo': '01.mp4', 'veredicto': 'aprobado', 'nota': '',
+                'historial': [{'veredicto': 'rechazado', 'nota': 'el título es largo', 'decididoEn': '2026-11-20'}]}
+        connection.execute('INSERT INTO entidades VALUES (?, ?, ?, ?, ?)',
+                           ('clips.decisiones', 'v1/01.mp4', json.dumps(data), '1', '1'))
+        connection.commit()
+        connection.close()
+        notes = feedback.panel_notes(db=db)
+        self.assertEqual([(n['nota'], n['vigente']) for n in notes], [('el título es largo', False)])
+
+
+class PieceFeedbackTest(unittest.TestCase):
+    """El feedback del chat sobre una pieza: feedback.jsonl en su carpeta de workspace/."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.root = Path(self.folder.name)
+        self.workspace = self.root / 'workspace'
+        for skill in ('editar-yt-low', 'escribir-email'):
+            (self.root / '.claude' / 'skills' / skill).mkdir(parents=True)
+            (self.root / '.claude' / 'skills' / skill / 'SKILL.md').write_text('---\nname: x\n---\n', encoding='utf-8')
+        (self.root / '.claude' / 'agents').mkdir(parents=True)
+        (self.root / '.claude' / 'agents' / 'generar-yt-video.md').write_text('---\nname: x\n---\n', encoding='utf-8')
+        self.piece = self.workspace / 'editar' / 'mi-video'
+        self.piece.mkdir(parents=True)
+        (self.piece / 'final.mp4').write_bytes(b'')
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def note(self, target, capability='editar-yt-low', says='el subtítulo es muy grande', now='2026-11-28T10:00:00-03:00'):
+        return feedback.record(target, capability, says, workspace=self.workspace, root=self.root, now=now)
+
+    def test_record_appends_next_to_the_piece_with_a_sequential_id(self):
+        first = self.note(self.piece / 'final.mp4')
+        second = self.note(self.piece, says='cortaste muy seco')
+        self.assertEqual((first['id'], first['archivo'], first['estado']), ('fb-1', 'final.mp4', 'pendiente'))
+        self.assertEqual(second['id'], 'fb-2')
+        self.assertNotIn('archivo', second)
+        lines = (self.piece / 'feedback.jsonl').read_text(encoding='utf-8').splitlines()
+        self.assertEqual([json.loads(line)['dice'] for line in lines], ['el subtítulo es muy grande', 'cortaste muy seco'])
+
+    def test_record_refuses_what_is_not_a_piece_or_a_capability(self):
+        with self.assertRaises(feedback.FeedbackError):
+            self.note(self.workspace)
+        outside = self.root / 'edited'
+        outside.mkdir()
+        with self.assertRaises(feedback.FeedbackError):
+            self.note(outside)
+        with self.assertRaises(feedback.FeedbackError):
+            self.note(self.piece, capability='editar-todo')
+        with self.assertRaises(feedback.FeedbackError):
+            self.note(self.piece, says='   ')
+        self.assertEqual(self.note(self.piece, capability='generar-yt-video')['capacidad'], 'generar-yt-video')
+
+    def test_update_marks_what_changed_and_the_rule(self):
+        entry = self.note(self.piece)
+        changed = feedback.update(self.piece, entry['id'], change='subtítulos de 72 a 60 px', workspace=self.workspace)
+        self.assertEqual((changed['estado'], changed['cambio']), ('aplicado', 'subtítulos de 72 a 60 px'))
+        ruled = feedback.update(self.piece, entry['id'], rule='- [youtube] Subtítulos de 60 px.', workspace=self.workspace)
+        self.assertEqual(ruled['regla'], '- [youtube] Subtítulos de 60 px.')
+        self.assertEqual(feedback.read_entries(self.piece)[0]['estado'], 'aplicado')
+        with self.assertRaises(feedback.FeedbackError):
+            feedback.update(self.piece, 'fb-9', change='x', workspace=self.workspace)
+        with self.assertRaises(feedback.FeedbackError):
+            feedback.update(self.piece, entry['id'], state='hecho', workspace=self.workspace)
+
+    def test_all_entries_gathers_every_piece_by_capability(self):
+        email = self.workspace / 'emails' / '2026-11-28-un-mail'
+        email.mkdir(parents=True)
+        self.note(self.piece, now='2026-11-28T10:00:00-03:00')
+        self.note(email, capability='escribir-email', says='muy largo', now='2026-11-27T10:00:00-03:00')
+        everything = feedback.all_entries(workspace=self.workspace)
+        self.assertEqual([e['dice'] for e in everything], ['muy largo', 'el subtítulo es muy grande'])
+        self.assertTrue(everything[0]['carpeta'].endswith('emails/2026-11-28-un-mail'))
+        self.assertEqual(len(feedback.all_entries('editar-yt-low', workspace=self.workspace)), 1)
+        self.assertEqual(feedback.all_entries(state='aplicado', workspace=self.workspace), [])
+
+    def test_a_broken_line_is_reported_with_its_number(self):
+        (self.piece / 'feedback.jsonl').write_text('{"id": "fb-1"}\nno es json\n', encoding='utf-8')
+        with self.assertRaisesRegex(feedback.FeedbackError, 'línea 2'):
+            feedback.read_entries(self.piece)
+
 
 if __name__ == '__main__':
     unittest.main()

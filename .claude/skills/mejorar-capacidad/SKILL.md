@@ -1,10 +1,10 @@
 ---
 name: mejorar-capacidad
-description: "Trigger: mejorá la capacidad X, esta skill no está funcionando bien, por qué falla siempre X, los clips siempre salen con lo mismo, revisá cómo viene X, /mejorar-capacidad. Junta la evidencia real de una capacidad —lo que se aprobó, lo que se rechazó y lo que se corrigió a mano— y propone un cambio concreto con esa evidencia: un diff a su SKILL.md o una regla nueva en brand/reglas.md. Propone; aplica solo lo que la persona aprueba. NO es para crear una capacidad nueva (capacidad) ni para conectar un servicio (agregar-conexion)."
+description: "Trigger: mejorá la capacidad X, esta skill no está funcionando bien, por qué falla siempre X, los clips siempre salen con lo mismo, revisá cómo viene X, /mejorar-capacidad. Junta la evidencia real de una capacidad —lo que se aprobó, lo que se rechazó, lo que la persona dijo de cada pieza y lo que se corrigió a mano— y propone un cambio concreto con esa evidencia: un diff a su SKILL.md o una regla nueva en brand/reglas.md. Propone; aplica solo lo que la persona aprueba. NO es para crear una capacidad nueva (capacidad) ni para conectar un servicio (agregar-conexion)."
 license: MIT
 metadata:
   author: australis-ai
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Mejorar una capacidad con la evidencia de su uso
@@ -18,8 +18,12 @@ silenciosa que el resto del sistema evita. Con su sí explícito, en esta conver
 
 ## Input
 
-El nombre de una capacidad. Si no te lo dan, corré el paso 1 para los clips (es lo único que deja
-un registro solo) y preguntá cuál le molesta.
+El nombre de una capacidad. Si no te lo dan, corré `python tools/content/feedback.py piezas` y
+`python tools/content/feedback.py clips`, mirá de qué capacidad hay más feedback y preguntá cuál le
+molesta.
+
+También llegás acá desde la regla de `CLAUDE.md`, «El feedback de la persona», cuando un comentario
+se repite: ahí ya viene la capacidad y el comentario que la disparó.
 
 ## Paso 1 — Juntar la evidencia
 
@@ -27,7 +31,8 @@ Todo sale de archivos o de un caso concreto que la persona nombra; nada de memor
 
 | Fuente | Qué sacar |
 |---|---|
-| `python tools/content/feedback.py clips [--slug <slug>]` | Para `sacar-clips` y `armar-clips`: los veredictos del panel (`aprobado`, `rechazado`, con la nota que dejó la persona) y los momentos que sacó del plan antes de montar (`incluido: false`, con la razón por la que se habían elegido). Solo lee |
+| `python tools/content/feedback.py piezas --capacidad <slug>` | Lo que la persona dijo en el chat de cada pieza que hizo la capacidad (`feedback.jsonl` de cada carpeta, `docs/workspace.md`): sus palabras, qué se cambió al rehacer y si ya quedó como regla. Es la señal más directa que hay. Solo lee |
+| `python tools/content/feedback.py clips [--slug <slug>]` | Para `sacar-clips` y `armar-clips`: los veredictos del panel (`aprobado`, `rechazado`, con la nota que dejó la persona, y los veredictos anteriores del mismo clip con sus notas) y los momentos que sacó del plan antes de montar (`incluido: false`, con la razón por la que se habían elegido). Solo lee |
 | `workspace/clips/<slug>/momentos.json` | El plan tal como quedó: un título que la persona reescribió en el editor del panel no se distingue del original, así que no cuenta como corrección salvo que ella lo diga |
 | `workspace/.panel/bitacora.jsonl` | Las corridas del panel: cuáles fallaron y con qué detalle |
 | Lo que dejó la capacidad y lo que quedó | Un borrador en `workspace/` (un email, un guion en `video.md`, un post) contra la versión que la persona publicó o corrigió, si tiene las dos. La diferencia es exactamente lo que la capacidad no supo hacer |
@@ -51,7 +56,8 @@ El destino de reglas de cada capacidad:
 
 **Si no hay evidencia, pará.** Decilo y no propongas nada: sin evidencia, cualquier cambio es una
 opinión disfrazada de mejora. Si la persona tiene una queja pero ningún caso, pedile el próximo: que
-la próxima vez que pase guarde la pieza o deje la nota al rechazar el clip en el panel.
+la próxima vez que pase te lo diga sobre la pieza (queda registrado) o deje la nota al rechazar el
+clip en el panel.
 
 ## Paso 2 — Encontrar el patrón
 
@@ -103,6 +109,10 @@ dos.
 La persona decide. Si aprueba, aplicá exactamente lo que aprobó, mostrá el diff final y ofrecé el
 commit: `fix(skills): improve <slug> with feedback from N pieces` o, si es una regla,
 `docs(brand): add rule for <destino>`. Si no aprueba, no se toca nada.
+
+Con el cambio aplicado, anotá en cada comentario que lo respaldó en qué quedó:
+`python tools/content/feedback.py actualizar <carpeta> <id> --regla "<la regla o el cambio, en una línea>"`.
+Así el próximo `anotar` muestra que ya es regla y no se vuelve a proponer.
 
 Si el patrón dice que el problema **no** es la skill —falta una conexión, el proceso de la persona
 cambió, la capacidad está mal planteada de raíz— decilo. La respuesta correcta puede ser

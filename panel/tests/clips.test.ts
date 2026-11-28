@@ -19,7 +19,7 @@ import {
   pelarJson,
   reglasDeClips,
 } from "../lib/modulos/clips.pipeline";
-import { veredictoVigente } from "../lib/modulos/curar";
+import { HISTORIAL_MAXIMO, conHistorial, veredictoVigente } from "../lib/modulos/curar";
 
 /** The pure half of the clips modules, against the fields montar.py reads. */
 
@@ -84,6 +84,27 @@ test("un veredicto vale para el render que juzgó", () => {
   assert.deepEqual(veredictoVigente({ veredicto: "aprobado", huella: "h1" }, "h1"), { veredicto: "aprobado", antes: null });
   assert.deepEqual(veredictoVigente({ veredicto: "aprobado", huella: "h1" }, "h2"), { veredicto: "pendiente", antes: "aprobado" });
   assert.deepEqual(veredictoVigente(undefined, "h1"), { veredicto: "pendiente", antes: null });
+});
+
+test("un veredicto nuevo no pierde la nota del anterior: pasa al historial", () => {
+  const base = { slug: "v1", archivo: "01.mp4" };
+  const rechazo = { ...base, veredicto: "rechazado" as const, nota: "el título es largo", decididoEn: "2026-11-20T10:00:00Z", huella: "h1" };
+  const aprobacion = { ...base, veredicto: "aprobado" as const, nota: "", decididoEn: "2026-11-21T10:00:00Z", huella: "h2" };
+  assert.deepEqual(conHistorial(null, aprobacion), aprobacion);
+  const segunda = conHistorial(rechazo, aprobacion);
+  assert.deepEqual(segunda.historial, [{ veredicto: "rechazado", nota: "el título es largo", decididoEn: "2026-11-20T10:00:00Z", huella: "h1" }]);
+  assert.equal(segunda.nota, "");
+  // The same decision repeated on the same render is not history; the history already there stays.
+  assert.deepEqual(conHistorial(segunda, { ...aprobacion, decididoEn: "2026-11-22T10:00:00Z" }).historial, segunda.historial);
+  // A pending verdict without a note said nothing; a history sent by the client is ignored.
+  const pendiente = { ...base, veredicto: "pendiente" as const, nota: "", decididoEn: "" };
+  const falsa = [{ veredicto: "aprobado" as const, nota: "inventada", decididoEn: "" }];
+  assert.equal(conHistorial(pendiente, { ...aprobacion, historial: falsa }).historial, undefined);
+  let actual = conHistorial(null, rechazo);
+  for (let i = 0; i < HISTORIAL_MAXIMO + 5; i++) {
+    actual = conHistorial(actual, { ...rechazo, nota: `nota ${i}`, decididoEn: `2026-11-2${i % 10}` });
+  }
+  assert.equal(actual.historial?.length, HISTORIAL_MAXIMO);
 });
 
 test("la elección lee la skill sacar-clips entera, sin el frontmatter", () => {

@@ -32,7 +32,9 @@ workspace/
 ├── carruseles/<fecha>-<slug>/ un carrusel de Instagram: carrusel.html, 01.png a 09.png, carrusel.json
 ├── clips/, editar/            los clips y las ediciones (sacar-clips, armar-clips, editar-*)
 ├── recordings/, edited/       las grabaciones y los videos terminados, si config.json no apunta a otro lado
-├── panel.db                   la base del panel (SQLite): veredictos de los clips y publicaciones por red
+├── <carpeta de una pieza>/feedback.jsonl   lo que la persona dijo de esa pieza («El feedback de cada pieza»)
+├── panel.db                   la base del panel (SQLite): veredictos de los clips con su nota y su
+│                              historial, y publicaciones por red
 ├── .panel/                    las corridas del panel en curso y su bitácora (bitacora.jsonl); el
 │                              servidor que levanta tools/setup/panel.py (server.pid, server.port, server.log)
 ├── .github/                   el login de GitHub en curso de tools/setup/github.py (login.log, login.pid)
@@ -195,6 +197,51 @@ Cada carpeta tiene el borrador legible (`.md`) y un `.json` con su estado. El `.
 Los campos completos de cada `.json` están en su capacidad, en la sección donde se guarda el
 borrador.
 
+## El feedback de cada pieza
+
+Lo que la persona dice de una pieza en el chat («el subtítulo es muy grande», «cortaste muy seco»)
+queda al lado de la pieza, en `feedback.jsonl` de su carpeta de trabajo: un comentario por línea, en
+JSON. Lo escribe solo `tools/content/feedback.py` (la regla está en `CLAUDE.md`, «El feedback de la
+persona»).
+
+| Pieza | Carpeta |
+|---|---|
+| Una edición de YouTube (`editar-yt-low`, `editar-yt-mid`) | `editar/<slug>/` (no la carpeta del video entregado, que puede estar fuera de `workspace/`) |
+| Un reel: el guion (`generar-ig-reel`) o la edición (`editar-reel-*`) | `instagram/<fecha>-<slug>/`; si la edición no tiene esa carpeta, `editar/<slug>/` |
+| El guion de un video de YouTube (`generar-yt-video`), su presentación | `videos/<fecha>-<slug>/` |
+| Un email, un post, una guía, un carrusel | `emails/…`, `linkedin/…`, `guias/…`, `carruseles/…` |
+| Un clip, dicho en el chat (`armar-clips`) | `clips/<slug>/`. La nota que se deja en el panel queda en `panel.db` (abajo) |
+
+```json
+{"id": "fb-1", "fecha": "2026-11-28T10:12:00-03:00", "capacidad": "editar-yt-low", "archivo": "final.mp4", "dice": "el subtítulo es muy grande", "estado": "aplicado", "cambio": "subtítulos de 72 a 60 px", "regla": "- [youtube] Los subtítulos van a 60 px."}
+```
+
+| Campo | Qué es |
+|---|---|
+| `id` | `fb-<n>`, correlativo dentro del archivo |
+| `fecha` | Cuándo lo dijo, con su desfase horario |
+| `capacidad` | La capacidad (o el rol) que hizo la pieza: el nombre de su carpeta en `.claude/skills/` o de su archivo en `.claude/agents/` |
+| `archivo` | Si habló de un archivo de la carpeta en particular. Opcional |
+| `dice` | Lo que dijo la persona, con sus palabras |
+| `estado` | `pendiente` (registrado, sin rehacer), `aplicado` (la pieza se rehízo con el cambio) o `descartado` (no se aplicó; `cambio` dice por qué) |
+| `cambio` | Qué se cambió al rehacer la pieza |
+| `regla` | En qué quedó, si se volvió regla: la línea de `brand/reglas.md` o el cambio de la capacidad que propuso `mejorar-capacidad` |
+
+**Los veredictos del panel** viven en `panel.db`, colección `clips.decisiones`, uno por clip: el
+`veredicto`, la `nota` que escribió la persona, la `huella` del render que juzgó y el `historial` de
+los veredictos que reemplazó, cada uno con su nota (hasta veinte). Rehacer un clip y aprobarlo no
+borra lo que se dijo del anterior.
+
+```bash
+python tools/content/feedback.py anotar <carpeta o archivo> --capacidad <slug> --dice "<sus palabras>"
+python tools/content/feedback.py actualizar <carpeta> <id> [--cambio "<qué>"] [--estado E] [--regla "<regla>"]
+python tools/content/feedback.py piezas [--capacidad <slug>] [--estado E] [--json]
+python tools/content/feedback.py clips [--slug <slug>] [--json]       # veredictos, notas e historial del panel
+```
+
+`anotar` dice también lo que ya se había dicho sobre la misma capacidad: así se ve cuándo algo se
+repite y conviene ofrecerlo como regla.
+
 ## `conversaciones/`
 
 La cosecha de los reels, los videos de servicio y los emails sale de lo que dicen los clientes y los
@@ -220,6 +267,7 @@ python tools/content/records.py inventario buscar <videoId> [...]
 python tools/content/records.py inventario guardar <archivo.json | ->
 python tools/content/semana.py --publica <slot:dia,...> [--graba <slot:dia,...>] [--fecha AAAA-MM-DD]
 python tools/content/duracion.py --gancho "<A>" [--gancho "<B>"] [--cuerpo "<texto>"]
+python tools/content/feedback.py anotar | actualizar | piezas | clips   # «El feedback de cada pieza»
 python tools/utm/utm.py video <videoId> --salida <carpeta>/enlaces.json
 ```
 

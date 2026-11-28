@@ -21,6 +21,18 @@ import { z } from "zod";
 export const VEREDICTOS_CLIP = ["pendiente", "aprobado", "rechazado"] as const;
 export type VeredictoClip = (typeof VEREDICTOS_CLIP)[number];
 
+/** How many earlier verdicts of one clip are kept. */
+export const HISTORIAL_MAXIMO = 20;
+
+/** An earlier verdict of the same clip: what was decided, with its note, before the current one replaced it. */
+export const DecisionAnteriorSchema = z.object({
+  veredicto: z.enum(VEREDICTOS_CLIP),
+  nota: z.string().max(500).default(""),
+  decididoEn: z.string().max(40).default(""),
+  huella: z.string().max(64).optional(),
+});
+export type DecisionAnterior = z.infer<typeof DecisionAnteriorSchema>;
+
 export const DecisionClipSchema = z.object({
   /** The clips folder: workspace/clips/<slug>/ */
   slug: z.string().min(1).max(120),
@@ -38,8 +50,39 @@ export const DecisionClipSchema = z.object({
    * montage did not describe the file.
    */
   huella: z.string().max(64).optional(),
+  /**
+   * The verdicts this one replaced, oldest first, so a note is never lost when
+   * the clip is judged again: a rejection with "the title is too long", then a
+   * re-render and an approval, keeps the rejection and its note here. Written
+   * by the server only; `tools/content/feedback.py` reads it for
+   * `mejorar-capacidad`.
+   */
+  historial: z.array(DecisionAnteriorSchema).max(HISTORIAL_MAXIMO).optional(),
 });
 export type DecisionClip = z.infer<typeof DecisionClipSchema>;
+
+/**
+ * The decision to store when `nueva` replaces `previa`: the previous verdict
+ * goes to the end of `historial` when it said something -- a verdict other
+ * than `pendiente`, or a note -- and is not the same decision repeated on the
+ * same render. Any `historial` in `nueva` is ignored: only the server builds it.
+ */
+export function conHistorial(previa: DecisionClip | null | undefined, nueva: DecisionClip): DecisionClip {
+  const { historial: _delPedido, ...pedido } = nueva;
+  if (!previa) return pedido;
+  const anterior = previa.historial ?? [];
+  const dijoAlgo = previa.veredicto !== "pendiente" || previa.nota.trim() !== "";
+  const repetida =
+    previa.veredicto === pedido.veredicto && previa.nota === pedido.nota && (previa.huella ?? null) === (pedido.huella ?? null);
+  if (!dijoAlgo || repetida) return anterior.length > 0 ? { ...pedido, historial: anterior } : pedido;
+  const entrada: DecisionAnterior = {
+    veredicto: previa.veredicto,
+    nota: previa.nota,
+    decididoEn: previa.decididoEn,
+    ...(previa.huella !== undefined ? { huella: previa.huella } : {}),
+  };
+  return { ...pedido, historial: [...anterior, entrada].slice(-HISTORIAL_MAXIMO) };
+}
 
 /** One clip as the curation screen sees it: the file plus what is known about it. */
 export type ClipCurable = {

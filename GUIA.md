@@ -140,6 +140,15 @@ Destinos: `[clips]`, `[reels]`, `[youtube]`, `[carrusel]`, `[email]`, `[linkedin
 regla gana sobre lo que dice la capacidad.** La elección de momentos del panel también lee las
 `[clips]` y `[todo]`.
 
+### Lo que no te gustó de una pieza
+
+Decilo en el chat, con tus palabras: «el subtítulo es muy grande», «cortaste muy seco», «el mail es
+muy largo». El estudio lo anota al lado de la pieza (`feedback.jsonl` de su carpeta en `workspace/`,
+con la forma de [`docs/workspace.md`](docs/workspace.md)), la rehace con ese cambio y, si ya lo
+habías dicho antes de la misma capacidad o pedís que sea siempre así, te ofrece volverlo una regla
+de `brand/reglas.md` o un cambio de la capacidad. Nada de eso se aplica sin tu sí. La nota que dejás
+en el panel al aprobar o descartar un clip cuenta igual, y no se pierde si después rehacés el clip.
+
 ### Qué momento sirve para un clip
 
 Los criterios viven en un solo lugar: [`.claude/skills/sacar-clips/SKILL.md`](.claude/skills/sacar-clips/SKILL.md),
@@ -233,9 +242,10 @@ prueba real.
   ejemplos tuyos, y deja la nota del proceso en `method/capacidades/<slug>.md` y la skill en
   `.claude/skills/<slug>/`.
 - **`/mejorar-capacidad`**: junta lo que pasó cuando se usó una capacidad (los clips aprobados y
-  rechazados en el panel, con tus notas; lo que corregiste a mano) y propone un cambio a su skill o
-  una regla en `brand/reglas.md`. Aplica solo lo que aprobás. Para que tenga evidencia, dejá una nota
-  cuando rechazás un clip en el panel.
+  rechazados en el panel, con tus notas; lo que dijiste de cada pieza en el chat; lo que corregiste a
+  mano) y propone un cambio a su skill o una regla en `brand/reglas.md`. Aplica solo lo que aprobás.
+  Para que tenga evidencia, decí qué no te gustó de una pieza (queda anotado) o dejá una nota cuando
+  rechazás un clip en el panel.
 
 ---
 

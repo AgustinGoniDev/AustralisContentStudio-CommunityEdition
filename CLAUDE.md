@@ -34,8 +34,8 @@ llegó al contexto o el sistema está operando sin sus reglas.
   `downloads.json`), el repositorio propio y el remoto `upstream` (`github.py`), abrir carpetas,
   archivos y links con la app del sistema (`opener.py`), levantar el panel (`panel.py`), la revisión
   de la marca y el estado de las conexiones. `tools/theme/` convierte `brand.json` en el tema de las piezas en HTML
-  (variables CSS y tipografías). `tools/content/` lleva las piezas, el inventario y el registro de
-  uso de los clips (`feedback.py`); `tools/utm/`, los links con UTM; `tools/youtube-channel-admin/`,
+  (variables CSS y tipografías). `tools/content/` lleva las piezas, el inventario y el feedback de
+  la persona sobre lo que se produce (`feedback.py`); `tools/utm/`, los links con UTM; `tools/youtube-channel-admin/`,
   el canal propio por OAuth; `tools/ghl/`, el Social Planner de GoHighLevel (opcional).
 - `.tools/` — los programas que instaló `tools/setup/install.py` (ffmpeg, Node, uv, gh). No viaja con
   el repositorio.
@@ -137,6 +137,7 @@ sin completar usan el tema de partida.
 | Una guía o un recurso descargable a partir de un video | `generar-yt-guia` |
 | Anotar una observación del trabajo antes de que se pierda | `capturar-observaciones` |
 | Que el estudio haga algo nuevo que la persona hoy hace a mano | `capacidad`: baja su proceso real y arma la skill |
+| Algo no le gusta de una pieza, o la corrige («el subtítulo es muy grande», «cortaste muy seco») | Se registra con la pieza, se rehace y, si se repite, se ofrece como regla: «El feedback de la persona», abajo |
 | Que una capacidad trabaje distinto, o arreglar algo que sale mal siempre | `mejorar-capacidad`: propone un cambio a la skill o una regla, con la evidencia de su uso |
 | Sumar un servicio o una herramienta externa (una API, una CLI, un MCP) | `agregar-conexion` |
 | Entender cómo está armado el estudio o dónde se cambia algo | `GUIA.md` |
@@ -186,6 +187,33 @@ decide una persona.
 **Su trabajo va a su repositorio.** Nunca empujes a `upstream`, el repositorio del estudio: de ahí
 solo se traen actualizaciones. Para subir lo de la persona, `python tools/setup/github.py push`, que
 se niega si `origin` es el del estudio.
+
+## El feedback de la persona
+
+Cuando la persona se queja o corrige algo de una pieza —«el subtítulo es muy grande», «cortaste muy
+seco», «este mail es muy largo»—, es feedback. Se trata así, **sin que lo pida**:
+
+1. **Se registra con la pieza**, con sus palabras y no con un resumen:
+
+   ```bash
+   python tools/content/feedback.py anotar <carpeta> --capacidad <la que la hizo> --dice "<lo que dijo>"
+   ```
+
+   La carpeta es la de trabajo en `workspace/` (`editar/<slug>/` para una edición,
+   `instagram/<fecha>-<slug>/` para un reel o su guion, `videos/…` para un guion de YouTube,
+   `emails/…`, `carruseles/…`). El formato está en `docs/workspace.md`, «El feedback de cada pieza».
+2. **Se aplica a esa pieza**: la rehacés con la misma capacidad y el cambio, y anotás qué cambiaste:
+   `python tools/content/feedback.py actualizar <carpeta> <id> --cambio "<qué>"`. Si no se puede
+   aplicar, `--estado descartado` y por qué.
+3. **Si se repite, se ofrece volverlo regla.** `anotar` muestra lo que ya se dijo sobre esa
+   capacidad. Si algo parecido ya está, o la persona pide que sea siempre así, ofrecé en una línea,
+   después de rehacer, convertirlo en una regla de `brand/reglas.md` (con su destino) o en un cambio
+   de la capacidad con `mejorar-capacidad`. Se aplica solo con su sí; después,
+   `python tools/content/feedback.py actualizar <carpeta> <id> --regla "<la regla>"`.
+
+La nota que deja en el panel al aprobar o descartar un clip es el mismo feedback: queda en
+`workspace/panel.db` con el historial de los veredictos anteriores, y la lee
+`python tools/content/feedback.py clips`.
 
 ## Secretos
 

@@ -2,7 +2,7 @@ import { stat } from "node:fs/promises";
 import { NextResponse } from "next/server";
 import { estadoDb } from "@/lib/db";
 import { rutaClip } from "@/lib/modulos/clips.repo";
-import { DecisionClipSchema, idDecision } from "@/lib/modulos/curar";
+import { DecisionClipSchema, conHistorial, idDecision } from "@/lib/modulos/curar";
 import { decisionesClips, huellaDelRender } from "@/lib/modulos/curar.repo";
 
 export const runtime = "nodejs";
@@ -14,6 +14,10 @@ export const runtime = "nodejs";
  * bound to the render it judged: the `huella` montar.py wrote for that file is
  * read from montaje.json here, on the server. A `huella` sent by the client is
  * ignored: it could only repeat what the screen was shown.
+ *
+ * The note goes with the verdict. When a clip is judged again, the verdict it
+ * replaces moves to `historial` with its note (`conHistorial`), so what the
+ * person wrote about an earlier render still reaches `mejorar-capacidad`.
  */
 export async function POST(request: Request): Promise<Response> {
   const db = estadoDb();
@@ -33,7 +37,7 @@ export async function POST(request: Request): Promise<Response> {
       { status: 400 },
     );
   }
-  const { huella: _delCliente, ...pedido } = lectura.data;
+  const { huella: _delCliente, historial: _historialDelCliente, ...pedido } = lectura.data;
 
   const ruta = rutaClip(pedido.slug, pedido.archivo);
   if (!ruta) return NextResponse.json({ error: "Ese clip no existe." }, { status: 404 });
@@ -45,7 +49,9 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const huella = await huellaDelRender(pedido.slug, pedido.archivo);
-  const data = huella !== null ? { ...pedido, huella } : pedido;
-  const doc = await decisionesClips.guardar(idDecision(data.slug, data.archivo), data);
+  const id = idDecision(pedido.slug, pedido.archivo);
+  const previa = await decisionesClips.obtener(id);
+  const data = conHistorial(previa, huella !== null ? { ...pedido, huella } : pedido);
+  const doc = await decisionesClips.guardar(id, data);
   return NextResponse.json(doc, { status: 201 });
 }
