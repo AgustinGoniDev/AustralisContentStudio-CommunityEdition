@@ -49,9 +49,8 @@ llegó al contexto o el sistema está operando sin sus reglas.
   qué hace cada pantalla: `panel/LEEME.md`.
 - `GUIA.md` — cómo está armado el estudio, el recorrido de punta a punta, dónde se cambia cada cosa,
   cómo se traen las actualizaciones y qué hacer si algo falla. Es lo que se lee antes de modificarlo.
-- `docs/` — notas técnicas para quien modifique el sistema, el mensaje de bienvenida para alguien que
-  recibe el estudio (`bienvenida.md`) y lo que conviene saber antes de compartirlo
-  (`para-quien-comparte.md`).
+- `docs/` — notas técnicas para quien modifique el sistema y los primeros pasos para alguien que
+  nunca usó una terminal (`bienvenida.md`).
 - `config.json` — el asistente con que se usa (`claude` o `codex`), las carpetas de esta máquina, el
   idioma, la zona horaria, los UTM, la vara de los outliers, el largo de los reels y a cuántos días se
   lee cada pieza. Sin secretos.

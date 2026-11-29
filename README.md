@@ -46,8 +46,8 @@ por GPU; en Mac, se codifica con VideoToolbox. Sin ninguna de las dos, tarda má
 
 ## Cómo arrancar
 
-1. **Conseguí la carpeta del estudio.** Si alguien te lo compartió, seguí
-   [`docs/bienvenida.md`](docs/bienvenida.md): ahí está cada paso, desde crear la cuenta de GitHub.
+1. **Conseguí la carpeta del estudio.** Si nunca usaste una terminal, seguí
+   [`docs/bienvenida.md`](docs/bienvenida.md): ahí está cada paso, desde instalar la app de Claude.
    No la guardes dentro de una carpeta que se sincroniza (iCloud, OneDrive, Dropbox, Google Drive):
    los videos pesan mucho.
 2. **Abrila en la app de Claude**: pestaña **Code**, en la fila de abajo del cuadro de texto elegí el
@@ -154,12 +154,10 @@ Decile a Claude **«revisá mi máquina»**. Prueba la computadora de verdad, te
 puede instalar, te pregunta si lo instala. Los problemas comunes están al final de
 [`GUIA.md`](GUIA.md#6-si-algo-falla).
 
-## Para quien lo modifica o lo comparte
+## Para quien lo modifica
 
 - [`GUIA.md`](GUIA.md): cómo está armado el estudio, dónde se cambia cada cosa, cómo se instala a mano
   desde una terminal, cómo se traen las actualizaciones y qué hacer si algo falla.
-- [`docs/para-quien-comparte.md`](docs/para-quien-comparte.md): antes de invitar a alguien a tu
-  repositorio.
 
 ## Versión
 

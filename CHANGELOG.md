@@ -29,8 +29,8 @@ probar», sobre todo Codex, que no se probó con Codex real.
   `push` que se niega a empujar al estudio.
 - `tools/setup/opener.py` abre carpetas, archivos y links con la app del sistema;
   `tools/setup/panel.py` levanta el panel en segundo plano y abre el navegador.
-- `docs/bienvenida.md`, el mensaje para quien recibe el estudio, y `docs/para-quien-comparte.md`, el
-  riesgo del permiso de escritura de un colaborador y cómo cerrarlo.
+- `docs/bienvenida.md`, los primeros pasos para quien nunca usó una terminal: la app de Claude o
+  Codex, la cuenta de GitHub, bajar el estudio y abrir la carpeta.
 - **El feedback de la persona sobre cualquier pieza.** Lo que dice en el chat de una edición, un reel,
   un guion, un email o un carrusel («el subtítulo es muy grande») queda al lado de la pieza
   (`feedback.jsonl`, con la forma de `docs/workspace.md`), la pieza se rehace con ese cambio y, si se
